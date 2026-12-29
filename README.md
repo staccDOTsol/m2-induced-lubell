@@ -2,7 +2,7 @@
 
 Author: Jarett Dunn (`@staccoverflow`)
 
-Exact small cases ($\lambda_4(M_2) = \lambda_5(M_2) = 3/2$, $\lambda_6(M_2) = 22/15$), unconditional determination of the induced two-color Boolean poset Ramsey number $R_2^*(B \mid M_2) = 4$ (matching the weak value $R_2(B \mid M_2) = 4$ of Katona, Mao, Ozeki, and Wang, arXiv:2512.14638v1), a structural reduction for the open induced $M_2 = 2C_2$ Lubell conjecture, and 3,264 lines of standalone zero-Mathlib Lean 4 (v4.37.1) formalizations.
+Exact small cases ($\lambda_4(M_2) = \lambda_5(M_2) = 3/2$, $\lambda_6(M_2) = 22/15$), unconditional determination of the induced two-color Boolean poset Ramsey number $R_2^*(B \mid M_2) = 4$ (matching the weak value $R_2(B \mid M_2) = 4$ of Katona, Mao, Ozeki, and Wang, arXiv:2512.14638v1), a structural reduction for the open induced $M_2 = 2C_2$ Lubell conjecture, and 4,713 lines of standalone zero-Mathlib Lean 4 (v4.37.1) formalizations (including a complete self-contained proof of Hilton 1977 making the single-layer Boundary Theorem unconditional).
 
 **Erratum (`2026-12-29`):** Following a sharp indexing question from Yuan Si, the initial revision misstated the consequence of zero valid 2-colorings of $B_4$ as $R_2^*(B \mid M_2) \ge 5$ instead of $R_2^*(B \mid M_2) \le 4$. Under the Axenovich-Walzer convention (minimum $N$ such that every $k$-coloring of $B_N = 2^{[N]} \setminus \{\varnothing, [N]\}$ contains a monochromatic induced $M_2 = 2C_2$), coloring $L_1$ red and $L_2$ blue avoids induced $2C_2$ in $B_3$ ($R_2^*(B \mid M_2) \ge 4$), while `checkNoTwoColor4_true` rules out every 2-coloring of $B_4$ ($R_2^*(B \mid M_2) \le 4$), giving $R_2^*(B \mid M_2) = 4$. All Lean 4 theorems, C++ checks, and rational verifiers are unchanged; only the indexing interpretation in the prose/comments was corrected. The $n = 5$ proof ($2 M_5 = 3 < 4$) stands as an independent Lubell-weight upper bound on $B_5$.
 
@@ -19,7 +19,9 @@ The general conjecture $\lambda_n(M_2) = M_n$ remains open for $n \ge 7$.
   - `single_layer_boundary_of_hilton` (conditional on `HiltonCrossInt`, Hilton 1977)
   - `s_star_coupling`
   - `ramsey_sum_bound`
-- `M2ExactRamsey.lean` (1,449 lines): standalone Lean 4 (v4.37.1, zero Mathlib, zero `sorry`, zero `native_decide`, standard axioms only) proving:
+- `Hilton1977.lean` (1,359 lines): standalone Lean 4 (v4.37.1, zero Mathlib, zero `sorry`, zero `native_decide`, standard axioms only) self-contained proof of Hilton's (1977) cross-intersecting inequality `hilton_cross_intersecting` via simultaneous shifting (zero Kruskal-Katona).
+- `HiltonBridge.lean` (86 lines): bridge discharging `M2InducedLubell.HiltonCrossInt` via `Hilton1977.hilton_cross_intersecting`, proving `choose_eq_hilton`, `popCount_eq_hilton`, `hiltonCrossInt_unconditional`, and `single_layer_boundary_unconditional` (strictly standard axioms only).
+- `M2ExactRamsey.lean` (1,453 lines): standalone Lean 4 (v4.37.1, zero Mathlib, zero `sorry`, zero `native_decide`, standard axioms only) proving:
   - `lym_ineq` (general LYM inequality via lower-shadow double counting)
   - `canonPairs4_cover`, `checkM4All_true`, `checkNoTwoColor4_true` ($n = 4$ exact $M_4 = 3/2$, unique extremal histograms $(1,6,1)$ and $(2,3,2)$, and non-2-colorability of $B_4$, giving $R_2^*(B \mid M_2) \le 4$)
   - `orbits3_cover`, `orbits4_cover`, `checkOrbits3_true`, `checkOrbits4_true` ($n = 5$ exact $S_k$-orbit certificates proving $M_5 = 3/2$)
@@ -33,7 +35,10 @@ The general conjecture $\lambda_n(M_2) = M_n$ remains open for $n \ge 7$.
 ## Reproduction
 
 ```bash
-lean -DautoImplicit=false M2InducedLubell.lean
+mkdir -p .olean
+lean --root=. -DautoImplicit=false -o .olean/Hilton1977.olean Hilton1977.lean
+lean --root=. -DautoImplicit=false -o .olean/M2InducedLubell.olean M2InducedLubell.lean
+LEAN_PATH=.olean lean --root=. -DautoImplicit=false -o .olean/HiltonBridge.olean HiltonBridge.lean
 lean -DautoImplicit=false M2ExactRamsey.lean
 python3 verify_m2_lubell.py
 clang++ -O3 -std=c++17 m2_exact5.cpp -o m2_exact5 && ./m2_exact5 5
