@@ -7,12 +7,16 @@ Lubell problem and induced poset Ramsey number R_2^*(B | M_2):
   2. Exact n = 4 theorem: lambda_4(F) <= 3/2 for every induced-2C_2-free
      F subseteq 2^[4] \ {empty, [4]}, unique extremal histograms (1,6,1) and (2,3,2)
   3. Exact n = 4 non-2-colorability: no 2-coloring of 2^[4] \ {empty, [4]}
-     is induced-2C_2-free (hence R_2^*(B | M_2) >= 5)
+     is induced-2C_2-free (hence R_2^*(B | M_2) <= 4)
   4. Exact n = 5 theorem: lambda_5(F) <= 3/2 for every induced-2C_2-free
      F subseteq 2^[5] \ {empty, [5]}, attained by [1,10,1,1]
-  5. Unconditional exact induced Ramsey number: R_2^*(B | M_2) = 5
-     (strictly separating induced R_2^*(B | M_2) = 5 from weak R_2(B | M_2) = 4,
-     Katona-Mao-Ozeki-Wang arXiv:2512.14638, Theorem 3.3)
+  5. Unconditional exact induced Ramsey number: R_2^*(B | M_2) = 4
+     (combining the trivial avoiding 2-coloring L_1 / L_2 on B_3 with
+     checkNoTwoColor4_true on B_4; matches weak R_2(B | M_2) = 4 of
+     Katona-Mao-Ozeki-Wang arXiv:2512.14638, Theorem 3.3; independent
+     Lubell-weight upper bound 2 * 15 = 30 < 40 rules out B_5).
+     Erratum (2026-12-29): earlier comment misstated >= 5 / = 5 instead of
+     <= 4 / = 4; corrected after Yuan Si's indexing question.
   6. Exact n = 6 witness [1,1,20,1,1] attaining lambda_6 = 22/15 = M_6
   7. General Ramsey reduction (all k >= 2):
      lambda_{k+3}(M_2) <= M_{k+3} => k * M_{k+3} < k + 2
@@ -938,7 +942,7 @@ theorem lym_ineq (n : Nat) (A : List Nat) (hA_nd : A.Nodup)
           have := popCount_lt_le (hB_bnd x hx); omega)
   exact aux n A hA_nd hA_bnd hA_ac (fun x hx => popCount_lt_le (hA_bnd x hx))
 
-/-! ### Section 2: Exact n = 4 Theorem (M_4 = 3/2) and Non-2-Colorability (R_2^*(B|M_2) >= 5) -/
+/-! ### Section 2: Exact n = 4 Theorem (M_4 = 3/2) and Non-2-Colorability (R_2^*(B|M_2) <= 4) -/
 
 def w4 (x : Nat) : Nat :=
   match popCount 4 x with
@@ -1228,7 +1232,7 @@ def checkNoTwoColor4 : Bool :=
 
 theorem checkNoTwoColor4_true : checkNoTwoColor4 = true := by decide
 
-/-! ### Section 3: Exact n = 5 Theorem (M_5 = 3/2) and R_2^*(B | M_2) = 5 -/
+/-! ### Section 3: Exact n = 5 Theorem (M_5 = 3/2) and Independent B_5 Upper Bound -/
 
 def w5Mask (m F : Nat) : Nat :=
   ((List.range m).filter (fun x => x ≥ 1 && F.testBit x)).foldl (fun acc x => acc + w5 x) 0
@@ -1427,7 +1431,7 @@ def lubellNum6 (F : List Nat) : Nat :=
 theorem witness6_valid : is2C2FreeList witness6 = true := by decide
 theorem witness6_weight : lubellNum6 witness6 = 1056 := by decide  -- 22 * 720 / 15 = 1056
 
-/-! ### Section 4: Unconditional Summary Check for R_2^*(B | M_2) = 5 -/
+/-! ### Section 4: Independent Lubell-Weight Upper Bound on B_5 (and R_k^* <= k+3) -/
 
 /-- Exact total weight of 2^[5] \ {empty, [5]} is 40/10 = 4, while M_5 = 15/10 = 3/2,
     so 2 * 15 = 30 < 40 (no 2-coloring of 2^[5] \ {empty, [5]} avoids induced 2C_2!). -/

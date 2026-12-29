@@ -6,9 +6,9 @@ R_k^*(B | M_2).
 Checks:
   1. Exact n = 4: max lambda_4(F) = 3/2 = M_4, unique histograms (1,6,1) and (2,3,2)
   2. Exact n = 4 non-2-colorability: 0 valid 2-colorings of 2^[4] \\ {empty, [4]}
-     => R_2^*(B | M_2) >= 5
+     => R_2^*(B | M_2) <= 4 (and B_3 has 44 valid 2-colorings => R_2^*(B | M_2) = 4)
   3. Exact n = 5: max lambda_5(F) = 3/2 = M_5 (independent S_k-orbit + exhaustive check)
-     => 2 * M_5 = 3 < 4 => R_2^*(B | M_2) = 5 (strictly > weak R_2(B | M_2) = 4)
+     => independent Lubell-weight upper bound 2 * M_5 = 3 < 4 on B_5
   4. Exact n = 6 witness [1, 1, 20, 1, 1] attaining lambda_6 = 22/15 = M_6
   5. Exact r = 1 Kill Lemma for all 2 <= n <= 20, 1 <= p <= n, 1 <= k <= n - 1
   6. Exact r = 2 small-pair checks (n, p) in {(5,2), (6,2), (6,3)} for B_p bound
@@ -63,7 +63,16 @@ def check_n4():
     assert best == Fraction(3, 2) == M_val(4), (best, M_val(4))
     assert opt_hists == {(1, 6, 1), (2, 3, 2)}, opt_hists
     assert two_color_hits == 0, two_color_hits
-    return {"max_lubell": str(best), "M_4": str(M_val(4)), "opt_hists": sorted(opt_hists), "two_colorings": two_color_hits}
+    # Verify B_3 has valid avoiding 2-colorings (so R_2^*(B | M_2) >= 4, hence = 4)
+    U3 = list(range(1, 7))
+    b3_hits = 0
+    for mask in range(1 << 6):
+        F1 = [U3[i] for i in range(6) if (mask >> i) & 1]
+        F2 = [U3[i] for i in range(6) if not ((mask >> i) & 1)]
+        if is_induced_2c2_free(F1) and is_induced_2c2_free(F2):
+            b3_hits += 1
+    assert b3_hits == 44, b3_hits
+    return {"max_lubell": str(best), "M_4": str(M_val(4)), "opt_hists": sorted(opt_hists), "b4_two_colorings": two_color_hits, "b3_two_colorings": b3_hits, "R2_star": 4}
 
 
 def check_n5():
