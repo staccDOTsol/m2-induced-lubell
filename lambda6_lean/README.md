@@ -4,6 +4,7 @@ Author: Jarett Dunn (`@staccoverflow`)
 
 Standalone zero-Mathlib Lean 4 (v4.37.1, `-DautoImplicit=false`, `0` errors, `0` warnings, `0` `sorry`, `0` `native_decide`, strictly standard axioms):
 
+- `Lambda6LYM.lean` (`9ac2a78016e2c5b2`, `181L`, imports `M2ExactRamsey.lean` / `M2LYMCore.lean` `517c8ad9ae454bb8`): exact `lym_antichain6` (`sumW6 A <= 60`), `lym_I15` (`sumW6 I <= 18` via `lym_ineq 4`), and `sumW6_compMask` (complement invariance), all strictly `[propext, Classical.choice, Quot.sound]`.
 - `Lambda6Glue.lean` (`3a57b20dc3f6709d`, `269L`): Fishburn `(A_1, B_1)` structural decomposition (`exists_min_nonempty_upset`, `isolated_of_outside_interval`, `min_set_is_antichain`, `max_set_is_antichain`) + exact inner-box proofs `maxM_13_proof` (`<= 8`), `maxM_24_proof` (`<= 6`), `maxM_14_all64` (`<= 15`, all `64/64` subsets).
 - `Lambda6Soundness.lean` (`ab27e73869a0af3a`, `443L`): exact proved soundness of the certificate framework (`checkAC_sound`, `checkExt_sound` with `Tav.isEmpty && Mav.isEmpty` guard at `leafI`, `total_b6_weight` = 0 axioms, `ramsey_b6_contradiction` = std-3 axioms).
 - `Lambda6MaxM.lean` (`223a89dfa6683b8c`, `171L`): full proved soundness (`sumW6_erase`, `sumW6_sublist_le`, `isBadWitness_not_fishburn`, `checkCert_sound`) + `maxM_b4_le_26` (`1,133` nodes, `[propext, Classical.choice, Quot.sound]`).
