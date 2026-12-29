@@ -80,17 +80,29 @@ theorem lambda6_all_certificates_ok :
     sumW6 b6Domain = 300 :=
   ⟨maxM_b4_le_26, ab15_all_orbits_ok, ab15_orbit_table_ok, lym_antichain6, lym_I15, total_b6_weight⟩
 
--- Combined lower bound (from R3StarLowerCert) + upper-bound reduction + complete cert bundle
+-- Combined lower bound (full B_5 avoiding 3-coloring from R3StarLowerCert)
+-- + upper-bound reduction + complete cert bundle
 theorem r3_star_6_assembled :
-    (R3StarLowerCert.c0.length = 7 ∧
-     R3StarLowerCert.c1.length = 12 ∧
-     R3StarLowerCert.c2.length = 11) ∧
+    (R3StarLowerCert.isPartition30 = true ∧
+      (R3StarLowerCert.inDomain R3StarLowerCert.c0 = true ∧
+        R3StarLowerCert.inDomain R3StarLowerCert.c1 = true ∧
+        R3StarLowerCert.inDomain R3StarLowerCert.c2 = true) ∧
+      (R3StarLowerCert.c0.Nodup ∧ R3StarLowerCert.c1.Nodup ∧ R3StarLowerCert.c2.Nodup) ∧
+      (∀ (a : Nat), a ∈ R3StarLowerCert.c0 → ∀ (b : Nat), b ∈ R3StarLowerCert.c0 →
+        ∀ (c : Nat), c ∈ R3StarLowerCert.c0 → ∀ (d : Nat), d ∈ R3StarLowerCert.c0 →
+        R3StarLowerCert.isInduced2C2 a b c d = false) ∧
+      (∀ (a : Nat), a ∈ R3StarLowerCert.c1 → ∀ (b : Nat), b ∈ R3StarLowerCert.c1 →
+        ∀ (c : Nat), c ∈ R3StarLowerCert.c1 → ∀ (d : Nat), d ∈ R3StarLowerCert.c1 →
+        R3StarLowerCert.isInduced2C2 a b c d = false) ∧
+      (∀ (a : Nat), a ∈ R3StarLowerCert.c2 → ∀ (b : Nat), b ∈ R3StarLowerCert.c2 →
+        ∀ (c : Nat), c ∈ R3StarLowerCert.c2 → ∀ (d : Nat), d ∈ R3StarLowerCert.c2 →
+        R3StarLowerCert.isInduced2C2 a b c d = false)) ∧
     (∀ c : Nat → Nat, (∀ x ∈ b6Domain, c x < 3) →
       (∀ F : List Nat, F.Nodup → (∀ x ∈ F, 1 ≤ x ∧ x ≤ 62) → isFishburnProp F → sumW6 F ≤ 88) →
       (∀ k, k < 3 → isFishburnProp (b6Domain.filter (fun x => c x == k))) →
       False) ∧
     (∀ S : List Nat, S.Nodup → (∀ y ∈ S, y ∈ innerB4) → isFishburnProp S → sumW6 S ≤ 26) :=
-  ⟨R3StarLowerCert.class_sizes, r3_star_upper_6_of_lambda6, maxM_b4_le_26⟩
+  ⟨R3StarLowerCert.b5_three_coloring_avoids_M2, r3_star_upper_6_of_lambda6, maxM_b4_le_26⟩
 
 end R3Exact
 
