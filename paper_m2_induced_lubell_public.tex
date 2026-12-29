@@ -1,0 +1,226 @@
+\documentclass{article}
+\usepackage[journal=JEMS,lang=american]{ems-journal-jems}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\emergencystretch=3em
+
+\begin{document}
+
+\title{Exact small cases, induced poset Ramsey separation, and a structural reduction for the induced Lubell problem forbidding two disjoint chains}
+\titlemark{Induced $M_2 = 2C_2$ Lubell bounds and $R_2^*(B \mid M_2) = 5$}
+
+\emsauthor{1}{
+	\givenname{Jarett}
+	\surname{Dunn}
+	\mrid{}
+	\zblid{}
+	\orcid{}}{J.~Dunn}
+
+\Emsaffil{1}{
+	\pretext{Independent researcher (\texttt{@staccoverflow})}
+	\department{}
+	\organisation{}
+	\rorid{}
+	\address{}
+	\zip{}
+	\city{}
+	\country{}
+	\posttext{}
+	\affemail{}}
+
+\classification[06A07, 05C65, 68V15]{05D05}
+\keywords{Lubell function, LYM inequality, forbidden induced subposet, interval order, poset Ramsey number, Boolean lattice, formal verification, Lean 4}
+
+\begin{abstract}
+Let n be an integer at least 4, and call a family of nonempty proper subsets of an n-element ground set legal if it contains no induced copy of two incomparable two-element chains, denoted M2 or 2C2. The Lubell function sums the reciprocal of the binomial coefficient n choose k over all sets of size k in the family. A natural open conjecture asks whether the maximum Lubell value of a legal family equals 1 plus the sum of reciprocals of n choose r for r from 1 to n minus 1, minus the reciprocal of n choose floor of n over 2, achieved by a maximal chain minus the empty and full sets together with a complete middle layer. We prove three sets of results, keeping the status of the general conjecture strictly open. First, we determine the exact induced two-color Boolean poset Ramsey number to be 5, strictly separating the induced value 5 from the weak value 4 established by Katona, Mao, Ozeki, and Wang. This combines an exact proof that the maximum Lubell value is 3/2 at both n equal to 4 and n equal to 5 with an exhaustive symmetry-reduced proof that no two-coloring at n equal to 4 avoids an induced copy of 2C2. Second, we develop a structural reduction via Fishburn interval orders: a sufficient condition on killed middle-layer sets implies the general conjecture for all n at least 2, we prove the exact rank-1 kill lemma for all n, p, and k, the single-layer boundary theorem at n equal to 2r unconditionally and at n at least 2r plus 1 from Hilton's cross-intersecting inequality, an exact bilinear coupling inequality across the middle three layers, and the conditional Ramsey bound k plus 3 for all k at least 2. Third, we formalize the core theorems and finite symmetry-reduced certificates in 3,264 lines of standalone Lean 4 (version 4.37.1) with zero Mathlib dependencies, zero sorry tokens, zero native decide calls, and only the three standard axioms (propext, Classical.choice, and Quot.sound), supplemented by exact C++ and rational Python verifiers including exact confirmation of the n equal to 6 bound 22/15.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+For an integer $n \ge 2$, write $[n] = \{0, 1, \dots, n-1\}$ and let $B_n = 2^{[n]} \setminus \{\varnothing, [n]\}$ denote the proper Boolean lattice ordered by inclusion. Two subsets $X, Y \subseteq [n]$ are incomparable, written $X \parallel Y$, if neither $X \subseteq Y$ nor $Y \subseteq X$. A family $\mathcal{F} \subseteq B_n$ is \emph{induced-$2C_2$-free} (or \emph{$M_2$-free}, where $M_2 = 2C_2$ is the four-element matching poset of two incomparable two-element chains) if $\mathcal{F}$ contains no four sets $x_1, y_1, x_2, y_2 \in \mathcal{F}$ with
+\begin{equation}\label{eq:2c2}
+	x_1 \subsetneq y_1, \quad x_2 \subsetneq y_2, \quad x_1 \parallel x_2, \quad y_1 \parallel y_2, \quad x_1 \parallel y_2, \quad x_2 \parallel y_1.
+\end{equation}
+The \emph{Lubell function}~\cite{lubell1966} of $\mathcal{F} \subseteq B_n$ is
+\[
+	\lambda_n(\mathcal{F}) = \sum_{X \in \mathcal{F}} \frac{1}{\binom{n}{|X|}},
+\]
+and we write $\lambda_n(M_2)$ for the maximum of $\lambda_n(\mathcal{F})$ over all induced-$2C_2$-free families $\mathcal{F} \subseteq B_n$. For any $n \ge 2$, define the target quantity
+\begin{equation}\label{eq:Mn}
+	M_n = 1 + \sum_{r=1}^{n-1} \frac{1}{\binom{n}{r}} - \frac{1}{\binom{n}{\lfloor n/2 \rfloor}}.
+\end{equation}
+Taking a maximal chain in $B_n$ together with the entire middle layer $\binom{[n]}{\lfloor n/2 \rfloor}$ produces an induced-$2C_2$-free family attaining $\lambda_n(\mathcal{F}) = M_n$, so $\lambda_n(M_2) \ge M_n$ for every $n \ge 2$.
+
+\begin{conjecture}[Open induced $M_2 = 2C_2$ Lubell conjecture]\label{conj:main}
+For every integer $n \ge 4$, $\lambda_n(M_2) = M_n$.
+\end{conjecture}
+
+Katona, Mao, Ozeki, and Wang~\cite{kmow2025} studied the weak (non-induced) poset Ramsey number of the Boolean lattice against $M_2$ and proved $R_2(B \mid M_2) = 4$. Following the follow-up work of Si~\cite{si2026} on induced forbidden-subposet Lubell bounds (who also confirmed the formulation, interval-order characterization, and open status of Conjecture~\ref{conj:main} in correspondence with the author, noting that he proved the subcase where $\mathcal{F}$ splits as a chain plus an antichain), we study the induced Lubell bound $\lambda_n(M_2)$ and the induced $k$-color poset Ramsey number $R_k^*(B \mid M_2)$ in the sense of Axenovich and Walzer~\cite{axenovich2017}: the smallest integer $N$ such that every $k$-coloring of $B_N$ contains a monochromatic induced copy of $2C_2$. Note that because $\varnothing$ and $[N]$ are excluded, the sum of the Lubell weights of all $k$ colors equals $N - 1$.
+
+We emphasize clearly that Conjecture~\ref{conj:main} remains \emph{open} in general for $n \ge 7$. Our main proved contributions are exact small-case resolutions, an unconditional separation of the induced and weak two-color Ramsey numbers, a structural reduction isolating the exact remaining lemmas, and standalone zero-Mathlib Lean~4 formalizations.
+
+\begin{theorem}[Exact small cases and induced Ramsey separation]\label{thm:ramsey}
+\leavevmode
+\begin{enumerate}
+	\item $\lambda_4(M_2) = M_4 = \frac{3}{2}$. Moreover, the only layer histograms $(|{\mathcal{F} \cap L_1}|, |{\mathcal{F} \cap L_2}|, |{\mathcal{F} \cap L_3}|)$ attaining $\frac{3}{2}$ are $(1, 6, 1)$ and $(2, 3, 2)$.
+	\item No $2$-coloring of $B_4$ avoids a monochromatic induced copy of $2C_2$, so $R_2^*(B \mid M_2) \ge 5$.
+	\item $\lambda_5(M_2) = M_5 = \frac{3}{2}$, attained by the family $\mathcal{C} \cup L_2$ with histogram $(1, 10, 1, 1)$.
+	\item Unconditionally, $R_2^*(B \mid M_2) = 5$, strictly exceeding the weak value $R_2(B \mid M_2) = 4$ of~\cite{kmow2025}.
+	\item For every $k \ge 2$, the bound $\lambda_{k+3}(M_2) \le M_{k+3}$ implies $R_k^*(B \mid M_2) \le k + 3$.
+\end{enumerate}
+\end{theorem}
+
+In addition, exact branch-and-bound C++ verification confirms $\lambda_6(M_2) = M_6 = \frac{22}{15}$ (with unique extremal histogram $(1, 1, 20, 1, 1)$, and height-$2$ maximum $\frac{7}{6} = 1 + \frac{1}{6}$), and the explicit witness attaining $\frac{22}{15}$ is formally checked in Lean~4.
+
+\begin{theorem}[Formalized structural lemmas in \code{M2InducedLubell.lean}]\label{thm:struct}
+The following results are formally proved in standalone Lean~4 (v4.37.1, zero Mathlib, zero \code{sorry}, standard axioms only):
+\begin{enumerate}
+	\item \emph{Fishburn equivalence} (\code{isInduced2C2Free\_iff\_fishburn}): A family $\mathcal{F} \subseteq B_n$ is induced-$2C_2$-free if and only if the strict upsets $U_{\mathcal{F}}(x) = \{y \in \mathcal{F} : x \subsetneq y\}$ are totally ordered by inclusion.
+	\item \emph{Reduction to Conjecture Z} (\code{conj\_Z\_implies\_M2}): For every $n \ge 2$ with $k = \lfloor n/2 \rfloor$, if a killed subset $Z \subseteq L_k \setminus \mathcal{F}_k$ satisfies
+	\begin{equation}\label{eq:conjZ}
+		\frac{|Z|}{\binom{n}{k}} \ge \sum_{\substack{1 \le r < n \\ r \ne k}} \frac{\max(|\mathcal{F}_r| - 1, 0)}{\binom{n}{r}},
+	\end{equation}
+	then $\lambda_n(\mathcal{F}) \le M_n$.
+	\item \emph{Exact rank-$1$ Kill Lemma} (\code{kill\_r1\_bound}): For all $n \ge 2$, $1 \le p \le n$, and $1 \le k \le n - 1$, letting $Q_k(\mathcal{F}_1) = \{Y \in L_k : Y \text{ contains no } x \in \mathcal{F}_1 \text{ or all of } \mathcal{F}_1\}$ have size $\sum_{t=0}^{\min(p,k)} \binom{n-p}{k-t}$ for $|\mathcal{F}_1| = p$, we have
+	\[
+		n \cdot |Q_k(\mathcal{F}_1)| \le (n - p + 1) \binom{n}{k}.
+	\]
+	\item \emph{Single-layer $n = 2r$ Cross-Chain bound} (\code{single\_layer\_m2r\_bound}): For all $r \ge 1$, any ordered $A \subseteq L_r$ and Ferrers-nested $B \subseteq L_r$ under disjointness satisfy $|A| + |B| \le \binom{2r}{r} + 1$.
+	\item \emph{Single-layer Boundary Theorem from Hilton's inequality} (\code{single\_layer\_boundary\_of\_hilton}): For all $r \ge 2$, $n \ge 2r + 1$, and $k = n - r$, the Hilton (1977) cross-intersecting inequality~\cite{hilton1977} together with the layer disjointness and cross-disjoint convexity bounds implies $|A| + |B| \le \binom{n}{r} + 1$.
+	\item \emph{$S^*$-coupling inequality} (\code{s\_star\_coupling}): For all $n \ge 4$, $k = \lfloor n/2 \rfloor$, $1 \le a \le k$, and $1 \le b \le n - k$, setting $x = a - 1$ and $y = b - 1$,
+	\[
+		x(n-k)(n-k+1) + yk(k+1) + k(n-k)xy \le k(n-k)\bigl(x(n-k) + yk\bigr),
+	\]
+	with unique nonzero equality at $(n, a, b) = (4, 2, 2)$.
+	\item \emph{Ramsey sum inequality} (\code{ramsey\_sum\_bound}): For all $n \ge 7$,
+	\[
+		(n - 3)\left(\frac{2}{n} + \frac{2}{\binom{n}{2}} + \frac{2}{\binom{n}{3}} + \frac{n - 7}{\binom{n}{4}}\right) < 2,
+	\]
+	and combined with the exact Lean~4 checks for $n = 5, 6$ (\code{ramsey\_check\_n5}, \code{ramsey\_check\_n6}) yields $(n-3)M_n < n - 1$ for all $n \ge 5$.
+\end{enumerate}
+\end{theorem}
+
+\section{Fishburn decomposition and proof of Theorem~\ref{thm:ramsey}}\label{sec:ramsey}
+
+A classic theorem of Fishburn~\cite{fishburn1970} characterizes $(2+2)$-free posets (interval orders) as those whose strict upsets are totally ordered by inclusion. Our Lean~4 proof \code{isInduced2C2Free\_iff\_fishburn} verifies this equivalence directly on bitmask families.
+
+For the exact small cases, we combine the general LYM inequality~\cite{yamamoto1954,meshalkin1963,bollobas1965,lubell1966} (formally proved for all $n$ via lower-shadow double counting in \code{M2ExactRamsey.lean}, theorem \code{lym\_ineq}) with exact $S_k$-symmetry reduction.
+
+\begin{proof}[Proof of Theorem~\ref{thm:ramsey}]
+Throughout, we clear denominators by $12$ for $n = 4$ (layer weights $(3, 2, 3)$, target $M_4 = \frac{18}{12} = \frac{3}{2}$, total weight of $B_4$ equal to $36$) and by $10$ for $n = 5$ (layer weights $(2, 1, 1, 2)$, target $M_5 = \frac{15}{10} = \frac{3}{2}$, total weight of $B_5$ equal to $40$).
+
+\emph{Parts 1 and 2 ($n = 4$ and $R_2^*(B \mid M_2) \ge 5$).}
+Write $H_r = \mathcal{F} \cap L_r$ for $r \in \{1, 2, 3\}$ and let $H_3^c = \{i \in [4] : [4] \setminus \{i\} \in H_3\}$. If $H_1 \cap H_3^c$ contains two distinct elements $a, b$, then $\{a\} \subsetneq [4] \setminus \{b\}$ and $\{b\} \subsetneq [4] \setminus \{a\}$ form an induced copy of $2C_2$, impossible. Thus $|H_1 \cap H_3^c| \le 1$. Up to $S_4$, there are exactly $25$ canonical pairs $(H_1, H_3^c)$ satisfying this constraint (\code{canonPairs4\_cover}). Checking all $64$ choices of $H_2 \subseteq L_2$ across all $25$ orbits ($1{,}600$ configurations; \code{checkM4All\_true}) confirms that every induced-$2C_2$-free family has weight at most $18$, with equality solely for histograms $(1, 6, 1)$ and $(2, 3, 2)$. Attainment is witnessed by \code{witness4} ($\{0\}, \{0,1,2\}$ and all six $2$-subsets).
+
+For any $2$-coloring $B_4 = \mathcal{F}_1 \sqcup \mathcal{F}_2$ avoiding induced $2C_2$, the total weight is $36$ and each color has weight at most $18$, so both colors must achieve $18$ and hence have histogram in $\{(1, 6, 1), (2, 3, 2)\}$. Since $|L_1| = |L_3| = 4$, the histogram $(1, 6, 1)$ cannot pair with either $(1, 6, 1)$ or $(2, 3, 2)$. Thus both colors must have histogram $(2, 3, 2)$. Since $|H_1 \cap H_3^c| \le 1$ holds for $\mathcal{F}_1$, placing $(H_1, H_3^c)$ in one of the $S_4$-canonical $(2, 2)$ orbits and checking all $64$ splits of $L_2$ (\code{checkNoTwoColor4\_true}) yields zero valid $2$-colorings. Hence $R_2^*(B \mid M_2) \ge 5$.
+
+\emph{Part 3 ($n = 5$).}
+Suppose for contradiction that $\mathcal{F} \subseteq B_5$ is induced-$2C_2$-free with integer weight $w_5(\mathcal{F}) \ge 16$ (exceeding $M_5 = 15$). If $U_{\mathcal{F}}(x) = \varnothing$ for all $x \in \mathcal{F}$, then $\mathcal{F}$ is an antichain and LYM (\code{lym\_ineq}) gives $w_5(\mathcal{F}) \le 10 < 16$. Otherwise, choose $x_0 \in \mathcal{F}$ with nonempty strict upset $U_1 = U_{\mathcal{F}}(x_0)$ of minimum cardinality, and choose $M_1 \in U_1$ of maximum size $k = |M_1| \in \{2, 3, 4\}$.
+
+By maximality of $M_1$ in $U_1$ and transitivity of inclusion, $M_1$ is maximal in $\mathcal{F}$. By Fishburn's characterization and minimality of $|U_1|$, every $x \in \mathcal{F}$ with $U_{\mathcal{F}}(x) \ne \varnothing$ satisfies $U_1 \subseteq U_{\mathcal{F}}(x)$, so $M_1 \in U_{\mathcal{F}}(x)$ and hence $x \subsetneq M_1$. Partition $\mathcal{F} = \mathcal{H} \sqcup \{M_1\} \sqcup \mathcal{A}$, where $\mathcal{H} = \{x \in \mathcal{F} : x \subsetneq M_1\}$ and $\mathcal{A} = \mathcal{F} \setminus (\mathcal{H} \cup \{M_1\})$. Then:
+\begin{itemize}
+	\item $\mathcal{A} \cup \{M_1\}$ is an antichain, so $w_5(\mathcal{A}) + w_5(M_1) \le 10$ by LYM on $B_5$.
+	\item $\mathcal{H}$ is induced-$2C_2$-free inside $2^{M_1} \setminus \{\varnothing, M_1\}$.
+	\item Writing $D_{\mathcal{H}}(y) = \{x \in \mathcal{H} : x \subsetneq y\}$ for $y \in \mathcal{A}$, the Fishburn condition holds: if $x_1, x_2 \in \mathcal{H}$ satisfy $U_{\mathcal{H}}(x_1) \subsetneq U_{\mathcal{H}}(x_2)$ and $x_1 \in D_{\mathcal{H}}(y)$, then $x_2 \in D_{\mathcal{H}}(y)$ (otherwise a witness $h \in U_{\mathcal{H}}(x_2) \setminus U_{\mathcal{H}}(x_1)$ forms an induced $2C_2$ with $x_1, y, x_2$). Moreover, $\{D_{\mathcal{H}}(y) : y \in \mathcal{A}\}$ is totally ordered by inclusion.
+\end{itemize}
+By $S_5$-symmetry, assume $M_1 = [k]$.
+\begin{itemize}
+	\item \emph{Case $k = 2$.} Here $\mathcal{H} \subseteq \{\{0\}, \{1\}\}$, so $w_5(\mathcal{H}) \le 4$ and $w_5(\mathcal{F}) \le 4 + 10 = 14 < 16$.
+	\item \emph{Case $k = 3$.} Since $w_5(\mathcal{A}) + w_5(M_1) \le 10$, we need $w_5(\mathcal{H}) \ge 6$. Checking all $2^6 = 64$ subsets of $2^{[3]} \setminus \{\varnothing, [3]\}$ maps every valid $\mathcal{H}$ with $w_5(\mathcal{H}) \ge 6$ under $S_3$ to exactly $3$ canonical orbits (\code{orbits3\_cover}). Exact branch-and-bound on compatible antichains $\mathcal{A}$ (\code{checkOrbits3\_true}, $49$ DFS nodes total) rules out $w_5(\mathcal{H}) + 1 + w_5(\mathcal{A}) \ge 16$ on every orbit.
+	\item \emph{Case $k = 4$.} Every $y \in \mathcal{A}$ satisfies $y \not\subseteq [4]$ and $y \ne [5]$, so $4 \in y$ and $\mathcal{A}' = \{y \setminus \{4\} : y \in \mathcal{A}\}$ is an antichain in $2^{[4]} \setminus \{[4]\}$. For every $z \in \mathcal{A}'$ of size $s \in \{0, 1, 2, 3\}$, the scaled weight satisfies $w_5(z \cup \{4\}) \cdot \binom{4}{s} \in \{2, 4, 6, 8\} \le 8$, so LYM on $B_4$ gives $w_5(\mathcal{A}) \le 8$. Together with $w_5(M_1) = 2$, we need $w_5(\mathcal{H}) \ge 6$. By the same $|H_1 \cap H_3^c| \le 1$ bound and $S_4$-symmetry (\code{canonPairs4\_cover}), checking all $25 \times 64 = 1{,}600$ configurations maps every valid $\mathcal{H}$ with $w_5(\mathcal{H}) \ge 6$ under $S_4$ to exactly $122$ canonical orbits (\code{orbits4\_cover}). Exact branch-and-bound on compatible antichains $\mathcal{A}$ (\code{checkOrbits4\_true}, $1{,}256$ DFS nodes total) rules out $w_5(\mathcal{H}) + 2 + w_5(\mathcal{A}) \ge 16$ on every orbit.
+\end{itemize}
+Equality $w_5 = 15$ is attained by \code{witness5} ($\{0\} \subsetneq \{0,1,2\} \subsetneq \{0,1,2,3\}$ together with all ten $2$-subsets).
+
+\emph{Part 4.}
+For any $2$-coloring of $B_5$, total weight is $40$ (\code{total\_weight\_n5}) while each color has weight at most $15$ by Part~3, and $2 \cdot 15 = 30 < 40$ (\code{ramsey\_upper\_n5}). Combined with Part~2, $R_2^*(B \mid M_2) = 5$.
+
+\emph{Part 5.}
+For $n = k + 3 \ge 5$, if $\lambda_n(M_2) \le M_n$, then any $k$-coloring of $B_n$ avoiding induced $2C_2$ would satisfy $n - 1 \le k M_n = (n-3) M_n$. For $n \in \{5, 6\}$, exact checks (\code{ramsey\_check\_n5}, \code{ramsey\_check\_n6}) give $2 M_5 = 3 < 4$ and $3 M_6 = \frac{22}{5} < 5$. For $n \ge 7$, bounding $\binom{n}{r}^{-1} \le \binom{n}{4}^{-1}$ for $4 \le r \le n - 4$ gives
+\[
+	M_n \le 1 + \frac{2}{n} + \frac{2}{\binom{n}{2}} + \frac{2}{\binom{n}{3}} + \frac{n - 7}{\binom{n}{4}},
+\]
+and writing $n = m + 7$ ($m \ge 0$), \code{ramsey\_sum\_bound} proves $(n-3)M_n < n - 1$ via the exact polynomial identity
+\[
+	2(m+7)(m+6)(m+5) - \text{LHS}_m = 2m^2 - 6m + 52 > 0,
+\]
+where $\text{LHS}_m = 2(m+6)(m+5)(m+4) + 4(m+5)(m+4) + 12(m+4) + 24m$.
+\end{proof}
+
+\section{Structural reduction and partial results toward Conjecture~\ref{conj:main}}\label{sec:reduction}
+
+We record the exact reduction framework built around Conjecture~\ref{conj:main} and clearly identify the two remaining open steps.
+
+In an induced-$2C_2$-free family $\mathcal{F} \subseteq B_n$, define the generalized killed-set hypothesis $\mathrm{Lemma~A}^+(n, k, r_{\max}, M)$: for any valid family $\mathcal{F}$ supported in $L_1 \cup \dots \cup L_{r_{\max}}$ ($r_{\max} \le n - k$) and any $M \subseteq \{1, \dots, r_{\max}\}$ such that no set in $\mathcal{F}_s$ ($s \in M$) lies below any other set in $\mathcal{F}$, letting $Z_k^-(\mathcal{F}, M)$ be the union of the Fishburn-killed $k$-sets and $\nabla_k(\mathcal{F}_s)$ for $s \in M$,
+\begin{equation}\label{eq:aplus}
+	\frac{|Z_k^-(\mathcal{F}, M)|}{\binom{n}{k}} \ge \sum_{s \in M} \frac{|\mathcal{F}_s|}{\binom{n}{s}} + \sum_{s \notin M} \frac{\max(|\mathcal{F}_s| - 1, 0)}{\binom{n}{s}}.
+\end{equation}
+
+We summarize what is proved and what remains open:
+\begin{itemize}
+	\item \emph{Proved in Lean~4:} Fishburn equivalence, $\text{Conjecture Z} \implies \lambda_n(\mathcal{F}) \le M_n$ (\code{conj\_Z\_implies\_M2}), the exact $r = 1$ Kill Lemma (\code{kill\_r1\_bound}), single-layer $n = 2r$ Cross-Chain bound (\code{single\_layer\_m2r\_bound}), single-layer Boundary Theorem conditional on Hilton (1977) (\code{single\_layer\_boundary\_of\_hilton}), and the exact $S^*$-coupling inequality (\code{s\_star\_coupling}).
+	\item \emph{Proved on paper (not yet in Lean~4):}
+	\begin{enumerate}
+		\item \emph{Deletion induction ($r_{\max} < n - k$):} Averaging over deletions of a single element $e \in [n]$ reduces $\mathrm{Lemma~A}^+(n, k, r_{\max}, M)$ to $\mathrm{Lemma~A}^+(n - 1, k, r_{\max}, M(e))$, where $M(e) = M \cup \{r : e \in X_{p_r}\}$, since each $Y \in L_k$ avoiding $e$ lies in $L_k^{(0)}(e)$ with multiplicity $n - k$.
+		\item \emph{Two-layer case ($r_{\max} = 2$, all $n \ge 5$, $k \le n - 2$):} Decomposing $L_2$ by intersection size $t \in \{0, 1, 2\}$ with $\mathcal{F}_1$ yields three cross-disjoint subproblems whose sum is bounded by $B_p = \binom{n}{2} + 1 - \frac{(p-1)(n-1)}{2}$ analytically for all $n \ge 7$ and by exhaustive verification for the three small pairs $(n, p) \in \{(5, 2), (6, 2), (6, 3)\}$.
+	\end{enumerate}
+	\item \emph{Remaining open steps for full Conjecture~\ref{conj:main}:}
+	\begin{enumerate}
+		\item Multi-layer $\mathrm{Lemma~A}^+(n = k + r, k, r, M)$ for $r \ge 3$ (the multi-layer Boundary Theorem).
+		\item The Core Coupling step combining lower and upper killed sets in Conjecture Z when both $|\mathcal{F}_s| \ge 2$ for some $s < k$ and $|\mathcal{F}_t| \ge 2$ for some $t > k$ occur simultaneously (specifically removing overlap between $Z_1$ and $Z_{\mathrm{core}}$).
+		\item A standalone zero-Mathlib Lean~4 proof of Hilton's (1977) cross-intersecting theorem~\cite{hilton1977} to discharge the hypothesis \code{HiltonCrossInt} in \code{single\_layer\_boundary\_of\_hilton}.
+	\end{enumerate}
+\end{itemize}
+
+\section{Formal verification and reproducible computation}\label{sec:verify}
+
+Both Lean~4 files compile cleanly under Lean~4 v4.37.1 with \code{-DautoImplicit=false}, zero Mathlib dependencies, zero \code{sorry} tokens, zero \code{native\_decide} calls, and only the three standard axioms (\code{propext}, \code{Classical.choice}, and \code{Quot.sound}):
+\begin{itemize}
+	\item \code{M2InducedLubell.lean} (1,815 lines): general structural theorems (Section~\ref{sec:intro}, Theorem~\ref{thm:struct}).
+	\item \code{M2ExactRamsey.lean} (1,449 lines): general LYM inequality via lower shadow, exact $S_k$-symmetry kernel certificates for $n = 4, 5$, exact $n = 6$ witness attaining $22/15$, and exact Ramsey sum checks for $n = 5, 6$.
+\end{itemize}
+The companion script \code{verify\_m2\_lubell.py} independently cross-checks all finite claims using exact Python \code{fractions.Fraction} arithmetic (including $2{,}660$ triples for the $r = 1$ Kill Lemma, $2{,}357$ triples for $S^*$-coupling with unique nonzero tie at $(4, 2, 2)$, Ramsey sums for $2 \le k \le 100$, all $2^{14}$ families at $n = 4$, all $125$ orbits / $1{,}305$ DFS nodes at $n = 5$, the $n = 6$ witness, and three negative controls confirming rejection of illegal families). Exact C++ branch-and-bound solvers (\code{m2\_exact5.cpp}, \code{m2\_exact6\_ab.cpp}, \code{m2\_exact6\_h2.cpp}) reproduce $\lambda_5(M_2) = \frac{3}{2}$ and $\lambda_6(M_2) = \frac{22}{15}$ (height-$2$ maximum $\frac{7}{6}$).
+
+\begin{ack}
+The author thanks Yuan Si for correspondence confirming the induced $M_2 = 2C_2$ formulation, its interval-order characterization, and its open status. This work was carried out with AI assistance for proof exploration, Lean~4 tactic formalization, and verification scripting; every claimed formal result was independently machine-checked by the Lean~4 v4.37.1 kernel and cross-checked with exact rational arithmetic scripts.
+\end{ack}
+
+\begin{thebibliography}{99}
+
+\bibitem{axenovich2017}
+M.~Axenovich and S.~Walzer, Boolean lattices: Ramsey properties and embeddings, \emph{Order} \textbf{34} (2017), 287 to 298.
+
+\bibitem{bollobas1965}
+B.~Bollob\'as, On generalized graphs, \emph{Acta Math. Acad. Sci. Hungar.} \textbf{16} (1965), 447 to 452.
+
+\bibitem{fishburn1970}
+P.~C.~Fishburn, Intransitive indifference with unequal indifference intervals, \emph{J. Math. Psych.} \textbf{7} (1970), 144 to 149.
+
+\bibitem{hilton1977}
+A.~J.~W.~Hilton, An intersection theorem for a collection of families of subsets of a finite set, \emph{J. London Math. Soc. (2)} \textbf{15} (1977), 369 to 376.
+
+\bibitem{kmow2025}
+G.~O.~H.~Katona, Y.~Mao, K.~Ozeki, and Z.~Wang, On the poset Ramsey number of the Boolean lattice and a disjoint union of chains, arXiv:2512.14638v1 (2025).
+
+\bibitem{lubell1966}
+D.~Lubell, A short proof of Sperner's lemma, \emph{J. Combin. Theory} \textbf{1} (1966), 299.
+
+\bibitem{meshalkin1963}
+L.~D.~Meshalkin, Generalization of Sperner's theorem on the number of subsets of a finite set, \emph{Theory Probab. Appl.} \textbf{8} (1963), 203 to 204.
+
+\bibitem{si2026}
+Y.~Si, Lubell bounds and the poset Ramsey number of $(A\subsetneq B)\parallel C$, arXiv:2612.37543v2 (2026).
+
+\bibitem{yamamoto1954}
+K.~Yamamoto, Logarithmic order of free distributive lattice, \emph{J. Math. Soc. Japan} \textbf{6} (1954), 343 to 353.
+
+\end{thebibliography}
+
+\end{document}
