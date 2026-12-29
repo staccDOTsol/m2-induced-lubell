@@ -23,6 +23,7 @@ The general conjecture $\lambda_n(M_2) = M_n$ is now verified through $n = 7$ ($
 - `HiltonBridge.lean` (87 lines): bridge discharging `M2InducedLubell.HiltonCrossInt` via `Hilton1977.hilton_cross_intersecting`, proving `choose_eq_hilton`, `popCount_eq_hilton`, `hiltonCrossInt_unconditional`, and `single_layer_boundary_unconditional` (strictly standard axioms only).
 - `R3StarLowerCert.lean` (122 lines): standalone Lean 4 (v4.37.1, zero Mathlib, zero `sorry`, zero `native_decide`, standard axioms only; 0 axioms for `class_sizes`, `classes_in_domain`, `classes_nodup`, `partition_ok`) kernel-certifying an explicit 3-coloring of $B_5 \setminus \{\varnothing, [5]\}$ (color sizes 7, 12, 11) with zero monochromatic induced $M_2 = 2C_2$, proving $R_3^*(B \mid M_2) \ge 6$. Combined with the C++ B&B upper bound $\lambda_6(M_2) = 22/15$ (`3 * 22/15 = 22/5 < 5`, not yet Lean-formalized), this yields $R_3^*(B \mid M_2) = 6$.
 - `R4StarLowerCert.lean` (197 lines): standalone Lean 4 (v4.37.1, zero Mathlib, zero `sorry`, zero `native_decide`, standard axioms only; 0 axioms for `b6_partition_exact`) kernel-certifying an explicit 4-coloring of $B_6 \setminus \{\varnothing, [6]\}$ (color sizes 15, 20, 17, 10; found by `cadical195` in 28 conflicts) with zero monochromatic induced $M_2 = 2C_2$, proving $R_4^*(B \mid M_2) \ge 7$. Combined with the C++ B&B upper bound $\lambda_7(M_2) = 148/105$ (`4 * 148/105 = 592/105 < 6`, not yet Lean-formalized), this yields $R_4^*(B \mid M_2) = 7$.
+- `R5StarLowerCert.lean` (189 lines): standalone Lean 4 (v4.37.1, zero Mathlib, zero `sorry`, zero `native_decide`, standard axioms only; 0 axioms for `b7_partition_exact`) kernel-certifying an explicit 5-coloring of $B_7 \setminus \{\varnothing, [7]\}$ (color sizes 23, 36, 34, 24, 9) with zero monochromatic induced $M_2 = 2C_2$, proving $R_5^*(B \mid M_2) \ge 8$ unconditionally (matching $= 8$ remains conditional on $\lambda_8(M_2) = 19/14$).
 - `n7_and_r4/`: exact C++17 Fishburn branch-and-bound proof of $\lambda_7(M_2) = 148/105 = M_7$ (`count_orbits_n7.cpp`, `h2_exact7.cpp`, `ab_exact7.cpp`, `exact_maxM_b5w7.cpp`, `ab16_exact7.cpp`, `ab16_sanity148.cpp`, `sa_b7.cpp`) plus `r4_b6/` SAT generation and brute-force verification for $R_4^*(B \mid M_2) \ge 7$ (`gen_b6_cnf.cpp`, `solve_b6.py`, `coloring_cadical195.json`, `verify_r4_b6.cpp`).
 - `M2ExactRamsey.lean` (1,453 lines): standalone Lean 4 (v4.37.1, zero Mathlib, zero `sorry`, zero `native_decide`, standard axioms only) proving:
   - `lym_ineq` (general LYM inequality via lower-shadow double counting)
@@ -45,6 +46,7 @@ LEAN_PATH=.olean lean --root=. -DautoImplicit=false -o .olean/HiltonBridge.olean
 lean -DautoImplicit=false M2ExactRamsey.lean
 lean -DautoImplicit=false R3StarLowerCert.lean
 lean -DautoImplicit=false R4StarLowerCert.lean
+lean -DautoImplicit=false R5StarLowerCert.lean
 python3 verify_m2_lubell.py
 clang++ -O3 -std=c++17 m2_exact5.cpp -o m2_exact5 && ./m2_exact5 5
 clang++ -O3 -std=c++17 m2_exact6_ab.cpp -o m2_exact6_ab && ./m2_exact6_ab
