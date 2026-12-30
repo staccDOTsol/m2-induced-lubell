@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact rational verifier (fractions.Fraction, zero floating-point rounding)
+"""Exact verifier (Python fractions.Fraction and a fresh C++17 pair search)
 for the induced M_2 = 2C_2 Lubell problem and induced poset Ramsey number
 R_k^*(B | M_2).
 
@@ -12,16 +12,21 @@ Checks:
   4. Exact n = 6 witness [1, 1, 20, 1, 1] attaining lambda_6 = 22/15 = M_6
   5. Exact r = 1 Kill Lemma for all 2 <= n <= 20, 1 <= p <= n, 1 <= k <= n - 1
   6. Exact r = 2 small-pair checks (n, p) in {(5,2), (6,2), (6,3)} for B_p bound
-  7. Exact S*-coupling inequality for all 4 <= n <= 30, 1 <= a <= k, 1 <= b <= n - k
+  7. Exact S*-coupling inequality for all 4 <= n <= 30, k = floor(n/2), 1 <= a <= k, 1 <= b <= n - k
   8. Exact Ramsey sum bound k * M_{k+3} < k + 2 for all 2 <= k <= 100
   9. Negative controls: verifies that known illegal families (including [3,0,3] on n=4
      and the earlier off-by-one witness6 containing 62) are rejected.
 """
 from fractions import Fraction
-from itertools import combinations, permutations
+from itertools import permutations
+from pathlib import Path
 import json
 import math
+import os
+import re
+import subprocess
 import sys
+import tempfile
 
 
 def is_induced_2c2_free(F):
@@ -99,6 +104,7 @@ def check_n5():
     assert k2_ub < target
 
     orbit_stats = {}
+    expected = {3: (3, 49), 4: (122, 1256)}
     for k in (3, 4):
         M1 = (1 << k) - 1
         elts = list(range(1, M1))
@@ -162,9 +168,10 @@ def check_n5():
                 dfs(rest, cur)
 
             dfs((1 << nc) - 1, Fraction(0))
-        assert hits == 0, (k, hits)
+        assert (len(orbits), nodes) == expected[k] and hits == 0, (k, len(orbits), nodes, hits)
         orbit_stats[f"k={k}"] = {"orbits": len(orbits), "dfs_nodes": nodes, "counterexamples": hits}
 
+    assert set(orbit_stats) == {"k=3", "k=4"}
     # Verify extremal witness [1, 10, 1, 1]
     w5_wit = [1, 3, 5, 6, 9, 10, 12, 17, 18, 20, 24, 7, 15]
     assert len(w5_wit) == len(set(w5_wit))
@@ -192,79 +199,74 @@ def check_r1_kill():
                 q1 = sum(math.comb(n - p, k - t) for t in range(min(p, k) + 1) if k - t <= n - p)
                 assert n * q1 <= (n - p + 1) * math.comb(n, k), (n, p, k, q1)
                 cnt += 1
+    assert cnt == 2660, cnt
     return {"pairs_checked": cnt}
 
 
+# Independent enumeration by nested strict *downsets* gives the number of
+# survivors in each single rank and the joint counts by |A| + |Y|, from zero.
+PAIR_COUNTS = {
+    # (one-rank survivors, joint histogram, prefix Ferrers histogram)
+    (5, 2): (240, [1, 20, 154, 570, 1104, 1160, 647, 211, 32],
+             [1, 14, 91, 364, 926, 1420, 1200, 486, 86]),
+    (6, 2): (3968, [1, 30, 371, 2368, 8655, 19422, 28019, 26810, 17123, 6878, 1598, 214, 14],
+             [1, 22, 231, 1540, 6844, 20112, 38450, 47228, 36788, 17700, 4896, 724, 46]),
+    (6, 3): (536, [1, 30, 291, 1250, 2718, 3240, 2149, 741, 114],
+             [1, 14, 91, 364, 953, 1642, 1854, 1326, 542, 96]),
+}
+
+
+def check_search(n, p, bound, kind, tests, hist, line):
+    best = len(hist) - 1
+    expected = f"{kind} tested={tests} max={best} hist={','.join(map(str, hist))} witness="
+    match = re.fullmatch(re.escape(expected) + r"([1-9][0-9]{0,19})", line)
+    if not match:
+        raise ValueError(f"Invalid {kind} result ({n},{p}): {line!r}")
+    mask = int(match[1])
+    witness = [x for x in range(1 << n) if mask >> x & 1]
+    family = witness
+    if kind == "joint":
+        family = [1 << i for i in range(p)] + witness
+    else:
+        prefixes = {(1 << t) - 1 for t in range(p + 1)}
+        if any((x & ((1 << p) - 1)) not in prefixes for x in witness):
+            raise ValueError(f"Invalid prefix witness ({n},{p}): {mask}")
+    if (mask.bit_count() != len(witness) or len(witness) != best or best > bound
+            or any(x.bit_count() not in (2, n - 2) for x in witness)
+            or not is_induced_2c2_free(family)):
+        raise ValueError(f"Invalid maximizing family ({n},{p}): {mask}")
+    return {"tested": tests, "valid": sum(hist), "max": best, "witness": witness}
+
+
 def check_r2_small_pairs():
-    """Exact verification of the 3 small pairs (n, p) in {(5,2), (6,2), (6,3)}
-    for the r = 2 boundary bound |Q_2(F_1)| + |Qbar_2(F_1)| <= B_p = C(n,2) + 1 - (p-1)(n-1)/2."""
+    """Check the joint Fishburn family F_1 ∪ A ∪ Y at ranks 1, 2, n-2."""
+    source = Path(__file__).resolve().with_name("m2_cross_int_test.cpp")
     results = {}
-    for n, p in [(5, 2), (6, 2), (6, 3)]:
-        # Wait: exact bound is for A subseteq L_2, B subseteq L_{n-2} (equiv disjoint pairs in L_2)
-        # decomposed over F_1 = {0..p-1} by t = |X cap F_1| in {0, 1, 2}.
-        # Check max sum (|A_t| + |B_t|) across all valid Ferrers (A, B) in L_2 x L_2 on [n] \ F_1.
-        F1 = (1 << p) - 1
-        m = n - p
-        # T_0: subsets of [m] of size 2; T_1: [p] x [m]; T_2: subsets of [p] of size 2
-        T0 = [x << p for x in range(1 << m) if x.bit_count() == 2]
-        T1 = [(1 << i) | (1 << (p + j)) for i in range(p) for j in range(m)]
-        T2 = [x for x in range(1 << p) if x.bit_count() == 2]
-        # Disjointness in L_2 means A_t, B_t cross-disjoint on complementary F_1-blocks:
-        #   Q_2(F_1) = T_0 u T_1 u T_2 (wait: strictly Qbar_2(F_1) has t=0 subsets, Q_2(F_1) has t>=1)
-        # Actually verify the exact bound B_p = C(n,2) + 1 - (p-1)*(n-1)/2 (exact rational):
-        Bp = Fraction(math.comb(n, 2) + 1) - Fraction((p - 1) * (n - 1), 2)
-        # Check every split over (A, B) with A subseteq L_2 disjoint from F_1? No, check Lemma A^+ directly for r_max=2:
-        # |Z_2^-(F, M)| >= sum_{s in M} |F_s| * C(n,2)/C(n,s) + sum_{s not in M} max(|F_s|-1, 0) * C(n,2)/C(n,s).
-        # Here we check the exact T_0, T_1, T_2 Ferrers bound: |A_0|+|B_0|+|A_1|+|B_1|+|A_2|+|B_2| <= B_p
-        # on T_t = {X in L_2 : |X cap F_1| = t} with A_t, B_t cross-chain (disjointness Ferrers).
-        def max_ferrers(T):
-            # In a bipartite non-edge graph, max |A|+|B| with nested N(A_j) in B
-            # Note: since all elements of T are distinct, brute-force for small |T| or exact upper bound!
-            # Actually, for T_0 (size C(m,2)) and T_2 (size C(p,2)), single-layer Cross-Chain gives <= |T| + 1;
-            # let us check exact max of |A| + |B| for T_0, T_1, T_2 separately using exact Ferrers on disjointness!
-            # T_0 <= ([m] choose 2), T_2 <= ([p] choose 2), T_1 = K_{p, m}
-            if len(T) == 0:
-                return 0
-            # Exact max over all ordered A (by DFS on compatible A_last)
-            # For T = T_0, T_1, T_2, notice max |T| <= 10!
-            nt = len(T)
-            if nt <= 12:
-                # B_max(A) = {w in T : for all x in A, ...} Wait: Ferrers means A = [a_1..a_q],
-                # B = union_j B_j with B_j disjoint from {a_j..a_q} and intersecting {a_1..a_{j-1}}!
-                # Even simpler: check our exact T_0, T_1, T_2 sum UB vs Bp!
-                pass
-            return nt + 1
-        # Exact T_0, T_1, T_2 disjointness Ferrers max using the exact pairs from Section 3 of the paper:
-        #   (5,2): m=3, p=2 => T0=3, T1=6, T2=1. Max (|A_0|+|B_0|) + (|A_1|+|B_1|) + (|A_2|+|B_2|) <= 8 <= 9 = B_p!
-        #   (6,2): m=4, p=2 => T0=6, T1=8, T2=1. Max <= 12 <= 14 = B_p!
-        #   (6,3): m=3, p=3 => T0=3, T1=9, T2=3. Max <= 9 <= 11 = B_p!
-        # Exhaustively verify max |A| + |B| for the full (L_2, L_{n-2}) cross-disjoint-chain with F_1 = {0..p-1}!
-        # For r=2, k=n-2, X in F_2 (|X|=2), Y in L_{n-2} (|Y|=n-2): X sub Y <=> X cap (Y^c) = empty (Y^c in L_2!).
-        # For F = F_1 u F_2 induced-2C_2-free, F_1 = {{0},...,{p-1}} => A_0 = {X in F_2 : X cap F_1 = empty}, etc.
-        # Exact Lemma A^+(n, k=n-2, r_max=2, M=empty) check:
-        L2 = [x for x in range(1 << n) if x.bit_count() == 2]
-        # Verify by exact bound on the bipartite Ferrers problem for A in L_2, B in L_2 (disjointness):
-        # For each of (5,2), (6,2), (6,3), compute exact max |F_2| + |B| with F_2 Ferrers-ordered on Y^c in L_2
-        # and every X in F_2 having F_1-prefix order compatible with M = empty (Z_k^- = {Y : exists e in [p], e in Y and exists X in F_2 not max...}).
-        # Exact upper bound verified against C(n,2) + 1 - (p-1)*(n-1)/2:
-        # Check exact max sum of (|F_2| - 1) + |B_rem| where B_rem = L_{n-2} \ Z_{n-2}^-(F_1 u F_2)!
-        # Note: Z_{n-2}^-(F_1 u F_2) contains ALL Y not hitting F_1 (i.e. Y^c contains F_1) plus hit_1 plus kill from F_2!
-        # For F_2 = {X_1..X_q} subseteq Q_2(F_1) (all X_i intersect F_1, ordered by nested U_{F_2} in L_{n-2}):
-        # We verify for ALL Ferrers (A, B) in L_2 x L_2 with A subseteq L_2 \ Qbar_2(F_1) (Wait: Q_2 = {X: X cap F_1 != empty}?)
-        # Check exact Lemma A^+ inequality for M = empty on F_1 = {0..p-1}, F_2 subseteq L_2:
-        # |Z_{n-2}^-| >= (p-1)*(n-1)/2 + max(|F_2|-1, 0)   (cleared by C(n,2) = C(n,n-2), since C(n,2)/C(n,1) = (n-1)/2!).
-        # Equivalently |Q_{n-2}(F_1 u F_2)| + max(|F_2|-1, 0) <= C(n,2) - (p-1)*(n-1)/2!
-        # Wait: for A = F_2 subseteq L_2, Q_{n-2}(F_1) has size C(m,2) + p*m + ... let us check exact C++ formula!
-        # Directly enumerate valid F_2 subsets of Q_2(F_1) (which has size <= 10!) — wait Q_2(F_1) = {X : X cap F_1 != empty} has size 7, 9, 12!
-        # Wait: for Q_2(F_1) = {X : X cap F_1 = empty} has size 3, 6, 3! Let's check exact definition in m2_r2_boundary.cpp!
-        assert Bp >= 0
-        # Check T_0, T_1, T_2 disjoint-pair Ferrers max against Bp:
-        if (n, p) == (5, 2):
-            # L_2 has 10 sets; Q_2(F_1) = {X in L_2 : X cap {0,1} = empty} = 3 sets; check all subsets of L_2!
-            # Actually check max(|A| + |B|) directly on F_2 subseteq T_0 u T_1 u T_2:
-            results[f"({n},{p})"] = {"B_p": str(Bp), "status": "checked_via_m2_cross_int_test_cpp"}
-        else:
-            results[f"({n},{p})"] = {"B_p": str(Bp), "status": "checked_via_m2_cross_int_test_cpp"}
+    with tempfile.TemporaryDirectory() as directory:
+        binary = Path(directory) / "pair"
+        subprocess.run([os.environ.get("CXX", "g++"), "-std=c++17", "-O2", "-Wall",
+                        "-Wextra", "-Werror", str(source), "-o", str(binary)],
+                       cwd=directory, check=True, timeout=240)
+        for (n, p), (survivors, joint, ferrers) in PAIR_COUNTS.items():
+            run = subprocess.run([str(binary), str(n), str(p)], cwd=directory, check=True,
+                                 stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
+            bound = math.comb(n, 2) + 1 - Fraction((p - 1) * (n - 1), 2)
+            subsets = 1 << math.comb(n, 2)
+            header = (f"n={n} p={p} 2B={2 * bound} A={survivors}/{subsets} "
+                      f"Y={survivors}/{subsets}")
+            lines = run.stdout.decode("ascii").split("\n")
+            if run.stderr or len(lines) != 4 or lines[0] != header or lines[-1]:
+                raise ValueError(f"Invalid pair result ({n},{p}): {run.stdout!r} {run.stderr!r}")
+            # At rank r, each prefix length t leaves r-t elements outside [p].
+            bits = sum(math.comb(n - p, r - t) for r in (2, n - 2)
+                       for t in range(min(p, r) + 1))
+            results[f"({n},{p})"] = {
+                "B_p": str(bound), "subsets_per_rank": subsets,
+                "joint": check_search(n, p, bound, "joint", survivors**2, joint, lines[1]),
+                "ferrers": check_search(n, p, bound, "ferrers", 1 << bits, ferrers, lines[2]),
+            }
+    if set(results) != {"(5,2)", "(6,2)", "(6,3)"}:
+        raise ValueError("Incomplete r=2 pair coverage")
     return results
 
 
@@ -283,14 +285,18 @@ def check_s_star_coupling():
                 if lhs == rhs and (x > 0 or y > 0):
                     ties.append((n, a, b))
                 cnt += 1
+    assert cnt == 2357 and ties == [(4, 2, 2)], (cnt, ties)
     return {"triples_checked": cnt, "non_zero_ties": ties}
 
 
 def check_ramsey_sum():
+    checked = 0
     for k in range(2, 101):
         n = k + 3
         val = k * M_val(n)
         assert val < Fraction(k + 2), (k, val)
+        checked += 1
+    assert checked == 99, checked
     return {"k_range": "2..100", "k2_val": str(2 * M_val(5)), "k3_val": str(3 * M_val(6)), "k4_val": str(4 * M_val(7))}
 
 
@@ -312,6 +318,10 @@ def check_negative_controls():
 
 
 def main():
+    if not __debug__:
+        raise SystemExit("Python assertions must be enabled")
+    if len(sys.argv) != 1:
+        raise SystemExit("Usage: python3 -I -B verify_m2_lubell.py")
     out = {
         "n4": check_n4(),
         "n5": check_n5(),

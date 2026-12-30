@@ -86,7 +86,6 @@ int main() {
     // 2. Quick SA search for any family > 148
     mt19937_64 rng(20261229ULL);
     int global_best = 0;
-    u128 global_mask = 0;
     for (int trial = 0; trial < 40; ++trial) {
         u128 cur = 0;
         int curw = 0;
@@ -101,7 +100,6 @@ int main() {
                 curw += iw[idx];
             }
         }
-        int best_t = curw;
         for (int step = 0; step < 60000; ++step) {
             double T = 12.0 * pow(0.01, step / 60000.0);
             int mode = rng() % 10;
@@ -141,10 +139,8 @@ int main() {
                     curw = nw;
                 }
             }
-            if (curw > best_t) best_t = curw;
             if (curw > global_best) {
                 global_best = curw;
-                global_mask = cur;
                 int h[6] = {};
                 for (int i = 0; i < m; ++i) if ((cur >> i) & 1) h[__builtin_popcount(elts[i]) - 1]++;
                 cout << "NEW BEST " << global_best << "/105 hist=["
@@ -153,7 +149,7 @@ int main() {
         }
     }
     cout << "SA DONE: best=" << global_best << "/105\n";
-    // Also check exact max weight of M in ({1}, [6]) with w_7 weights!
+    // Also search heuristically for high-weight M in ({1}, [6]) with w_7 weights.
     // M has 30 elements: x = (s << 1) | 1 for s in 1..30
     int mel[30], mw[30];
     uint32_t msup[30]{};

@@ -103,14 +103,15 @@ int main() {
     set<uint32_t> all_orbits, ge29_orbits, ge20_orbits;
     uint64_t total_ac = 0;
     auto gen_ac = [&](auto&& self, uint32_t avail, uint32_t cur, int w) -> void {
-        total_ac++;
-        if (all_orbits.size() < 20000) {
+        // Exactly one leaf represents each antichain, including the empty one.
+        if (!avail) {
+            total_ac++;
             uint32_t c = canon(cur);
             all_orbits.insert(c);
             if (w >= 29) ge29_orbits.insert(c);
             if (w >= 20) ge20_orbits.insert(c);
+            return;
         }
-        if (!avail) return;
         int i = __builtin_ctz(avail);
         uint32_t rest = avail ^ (1u << i);
         self(self, rest & ~c5[i], cur | (1u << i), w + w5_7[i]);

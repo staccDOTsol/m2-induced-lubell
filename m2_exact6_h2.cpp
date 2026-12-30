@@ -1,4 +1,4 @@
-// Exact height-2 induced-2C_2-free Lubell maximizer for n = 6!
+// Height-2 threshold search for n = 6. Scores below NEED are visited values only.
 // Theorem: For any height-2 induced-2C_2-free F = N_0 u T_0 u I (N_0 = min\max, T_0 = max\min, I = min cap max):
 //   Pick x_0 in N_0 with U(x_0) = T_0 (exists since upsets are totally ordered!)
 //   Pick y_0 in T_0 with D(y_0) = N_0 (exists since downsets are totally ordered!)
@@ -15,6 +15,8 @@
 //     w(N_0) <= 4 + 10*(q-2) <= 24 < 29! DEAD! (Check: if x subset {1,2,3}, x can contain 1 or 2 with 3, still w <= 24? Let's just run ALL 6 (p,q) pairs explicitly!)
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
+#include <string>
 #include <iostream>
 #include <numeric>
 #include <vector>
@@ -65,7 +67,8 @@ int main() {
     pair<int, int> pairs[6] = {{1,2}, {1,3}, {1,4}, {1,5}, {2,3}, {2,4}};
     int best_all = 0;
 
-    for (auto [p, q] : pairs) {
+    for (const auto& ranks : pairs) {
+        const int p = ranks.first, q = ranks.second;
         uint16_t x0 = (uint16_t)((1 << p) - 1);
         uint16_t y0 = (uint16_t)((1 << q) - 1);
         int ix0 = x0 - 1, iy0 = y0 - 1;
@@ -156,7 +159,7 @@ int main() {
             // Sort descending weight
             int ord[64];
             iota(ord, ord + nc, 0);
-            sort(ord, ord + nc, [&](int a, int b) { return cw[a] > cw[b]; });
+            stable_sort(ord, ord + nc, [&](int a, int b) { return cw[a] > cw[b]; });
             int sc[64], sw[64];
             uint64_t sI = 0;
             for (int i = 0; i < nc; ++i) {
@@ -182,7 +185,7 @@ int main() {
                 if (base_w + cur_extra > best_pq) best_pq = base_w + cur_extra;
                 if (cur_extra >= need_extra) {
                     cout << "*** EXACT COUNTEREXAMPLE h2 (" << p << "," << q << ") w=" << (base_w + cur_extra) << "/60! ***\n" << flush;
-                    exit(0);
+                    exit(1);
                 }
                 if (!avail) return;
                 // Sound UB: w(T_added) + w(I_added) <= 60 - iw[iy0] - cur_I (Wait: T u I u {y0} is an antichain, so cur_extra + rem_TI <= 60 - iw[iy0]!)

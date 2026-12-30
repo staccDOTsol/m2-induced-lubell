@@ -1,7 +1,7 @@
 /-
   R3Theorem.lean - Unconditional standalone zero-Mathlib Lean 4.37.1 proof of:
     1. `lambda6_le_88`: every induced-2C_2-free (Fishburn) family F in B_6 = 1..62
-       has total Lubell weight sumW6 F <= 88 (i.e. lambda_6(M_2) = 22/15).
+       has total Lubell weight sumW6 F <= 88 (i.e. lambda_6(M_2) <= 22/15).
     2. `r3_star_upper_6_unconditional`: every 3-coloring of B_6 has a monochromatic
        induced 2C_2 (R_3^*(B | M_2) <= 6).
     3. `r3_star_eq_6`: combines unconditional lower bound
@@ -676,7 +676,7 @@ private theorem lambda6_canon_le_88 (F : List Nat) (hnd : F.Nodup)
             | nil => intro acc; simp
             | cons a as ih =>
               intro acc; simp only [List.foldl_cons, List.any_cons]; rw [ih]
-              by_cases ha : isSub a 3 = true <;> simp [ha, Nat.testBit_or, Bool.or_assoc]
+              by_cases ha : isSub a 3 = true <;> simp [ha, Bool.or_assoc]
           simpa [Nat.zero_testBit] using hgen N 0
         have h0 := congrArg (fun t => t.testBit 0) hN_or
         rw [orSubA1, htb] at h0
@@ -1373,7 +1373,7 @@ private theorem lambda6_eq_sep_le_88 (F : List Nat) (hnd : F.Nodup)
           have hx := List.mem_filter.mp (by rw [hN]; exact List.mem_cons_self : x ∈ N)
           have hb := hsubG x hx.1
           have hchk : b6Domain.all (fun r => !(popCount6 r == 1) || b6Domain.all (fun z => !isLt z r)) = true := by decide
-          simp only [List.all_eq_true, b6Domain, List.mem_range', Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq] at hchk
+          simp only [List.all_eq_true, b6Domain, List.mem_range', Bool.or_eq_true, Bool.not_eq_true'] at hchk
           rcases hchk R ⟨R - 1, by omega, by omega⟩ with hne | hall
           · rw [h1] at hne; cases hne
           · have := hall x ⟨x - 1, by omega, by omega⟩; rw [hx.2] at this; cases this
@@ -1382,7 +1382,7 @@ private theorem lambda6_eq_sep_le_88 (F : List Nat) (hnd : F.Nodup)
     · have hwN20 : sumW6 N ≤ 20 := by
         have hchk : b6Domain.all (fun r => !(popCount6 r == 2) ||
             sumW6 (b6Domain.filter (fun z => isLt z r)) ≤ 20) = true := by decide
-        simp only [List.all_eq_true, b6Domain, List.mem_range', Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq, decide_eq_true_eq] at hchk
+        simp only [List.all_eq_true, b6Domain, List.mem_range', Bool.or_eq_true, Bool.not_eq_true'] at hchk
         rcases hchk R ⟨R - 1, by omega, by omega⟩ with hne | hle
         · rw [h2] at hne; cases hne
         · have hsubN : ∀ x ∈ N, x ∈ b6Domain.filter (fun z => isLt z R) := fun x hx => by
@@ -1426,7 +1426,7 @@ private theorem lambda6_eq_sep_le_88 (F : List Nat) (hnd : F.Nodup)
               have hchk1 : b6Domain.all (fun r => !(popCount6 r == 3) ||
                 b6Domain.all (fun u => !(isLt u r && (popCount6 u == 2)) ||
                   sumW6 (b6Domain.filter (fun s => isLt s r && (popCount6 s == 1) && !isComp u s)) ≤ 10)) = true := by decide
-              simp only [List.all_eq_true, b6Domain, List.mem_range', Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq, Bool.and_eq_true, decide_eq_true_eq] at hchk1
+              simp only [List.all_eq_true, b6Domain, List.mem_range', Bool.or_eq_true, Bool.not_eq_true'] at hchk1
               rcases hchk1 R ⟨R - 1, by omega, by omega⟩ with hne | hall1
               · rw [h3] at hne; cases hne
               · have hy' := List.mem_filter.mp hyN; have hby := hsubG y hy'.1

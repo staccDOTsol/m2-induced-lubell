@@ -5,11 +5,11 @@
 #include <algorithm>
 #include <cstdint>
 #include <iostream>
-#include <numeric>
+#include <utility>
 #include <vector>
 using namespace std;
 
-static const int n = 5, m = 30, W = 30;
+static const int m = 30, W = 30;
 static int elts[30], iw[30];
 static uint32_t sup[30], sub_[30], comp[30];
 

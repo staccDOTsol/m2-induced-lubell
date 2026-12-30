@@ -1,5 +1,5 @@
-// Exact height-2 maximizer for induced 2C_2-free families in B_7!
-// Proves max weight of ANY height-2 induced-2C_2-free family in B_7 is strictly < 149/105 (and prints exact max!).
+// Height-2 threshold search for induced 2C_2-free families in B_7.
+// Pruning targets 149/105. max_w reports only the best score visited.
 // Decomposition: F = N u T u I (N = min\max, T = max\min, I = min cap max).
 //   Pick x0 in N with U(x0) = T, y0 in T with D(y0) = N. WLOG x0=[p], y0=[q], p < q, p <= 7 - q.
 //   Every x in N \ {x0}: x sub y0, incomparable with x0.
@@ -18,6 +18,7 @@
 #include <iostream>
 #include <numeric>
 #include <set>
+#include <utility>
 #include <vector>
 using namespace std;
 using u128 = unsigned __int128;
@@ -86,7 +87,7 @@ int main() {
                         int ni = int(find(vN.begin(), vN.end(), ne - 1) - vN.begin());
                         mp[a] = ni;
                     }
-                    permsN.push_back(move(mp));
+                    permsN.push_back(std::move(mp));
                 } while (next_permutation(gq.begin(), gq.end()));
             } while (next_permutation(gp.begin(), gp.end()));
         }
@@ -164,11 +165,12 @@ int main() {
                     c_idx[nc] = zi; c_w[nc] = iw[zi]; c_isT[nc] = 0; c_down[nc] = 0; nc++;
                 }
             }
-            // Sort by (weight desc, isT desc)
+            // Sort by (weight desc, isT desc, mask asc) for reproducible node counts.
             int ord[128]; iota(ord, ord + nc, 0);
             sort(ord, ord + nc, [&](int a, int b){
                 if (c_w[a] != c_w[b]) return c_w[a] > c_w[b];
-                return c_isT[a] > c_isT[b];
+                if (c_isT[a] != c_isT[b]) return c_isT[a] > c_isT[b];
+                return c_idx[a] < c_idx[b];
             });
             int s_idx[128], s_w[128]; uint8_t s_isT[128]; uint32_t s_down[128];
             u128 c_comp_local[128]{};
@@ -196,8 +198,6 @@ int main() {
                 }
 
             // Even stronger: track wT and wI separately. Also notice we want base + wT + wI >= NEED!
-            int local_best = base;
-            // Fast greedy lower bound? No, keep target threshold = max(NEED, best_pq+1)!
             int target_total = NEED;
 
             u128 init_avail = (nc == 128 ? ~((u128)0) : (bit128(nc) - 1));

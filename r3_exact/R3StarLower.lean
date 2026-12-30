@@ -4,9 +4,9 @@
 -- R_3^*(B | M_2) >= 6: an explicit 3-coloring of B_5 \ {empty, [5]}
 -- (elements 1..30 as 5-bit masks) with zero monochromatic induced M_2 = 2C_2.
 --
--- Note: combined with the exact C++ B&B bound lambda_6(M_2) = 22/15
--- (m2_exact6_ab.cpp; not yet Lean-formalized), 3 * (22/15) = 22/5 < 5
--- yields R_3^*(B | M_2) = 6.
+-- In r3_exact/R3Theorem.lean, R3Exact.lambda6_le_88 gives the upper
+-- bound 3 * (88/60) = 22/5 < 5. R3Exact.r3_star_eq_6 combines this
+-- with the coloring below.
 
 namespace R3StarLowerCert
 

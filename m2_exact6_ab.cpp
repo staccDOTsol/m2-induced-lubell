@@ -1,27 +1,11 @@
-// Exact Fishburn (induced 2C_2-free) maximizer for n = 6, height >= 3, via (A1, B1) interval theorem!
-// Theorem: For ANY induced 2C_2-free F with height >= 3 (i.e. M = F \ (min(F) u max(F)) != empty):
-//   Let U_1 = smallest nonempty strict upset of F, B_1 = cap U_1 (|B_1| <= n-1).
-//   Let D_1 = smallest nonempty strict downset of F, A_1 = cup D_1 (|A_1| >= 1).
-//   Then EVERY x in M satisfies A_1 cneq x cneq B_1!
-//   Wait: also every x in F \ max(F) satisfies x cneq B_1, and every y in F \ min(F) satisfies A_1 cneq y!
-//   Wait: check! Could x in N_0 = min(F) \ max(F) satisfy x cneq B_1?
-//     YES, because x is non-maximal so U(x) != empty => U_1 subset U(x) => x subset B_1!
-//   And could y in M_0 = max(F) \ min(F) satisfy A_1 cneq y?
-//     YES, because y is non-minimal so D(y) != empty => D_1 subset D(y) => A_1 subset y!
-//   And iso = min(F) cap max(F) consists of sets incomparable with EVERYTHING else in F!
-//   In particular: if z in iso, z cannot be subset of B_1 AND contain A_1? Actually z cannot sit under any y in U_1 or above any x in D_1!
-//   By complement symmetry, WLOG |A_1| <= n - |B_1|, so for n = 6:
-//     (a, b) in {(1,5), (1,4), (1,3), (2,4)}.
-//   For fixed (A_1=[a], B_1=[b]):
-//     - M is nonempty subset of {x : [a] cneq x cneq [b]} (size 2^{b-a} - 2)
-//     - N_0 (non-max, non-iso, minimal): subset of {x : x cneq [b], not ([a] cneq x)} (actually x != [a] only if D_1 != {[a]}; wait if a=1, [1] MUST be in N_0, else A_1 wouldn't be {1}! Wait: if a=1, D_1 = {{1}} so {1} in F!)
-//     - Wait: if a = 1, {1} MUST be in F! If b = 5, [5] MUST be in F!
-//     - For a = 2 (i.e. (2,4)), either {1,2} in F (D_1={{1,2}}), OR D_1 contains >= 2 singletons {{1},{2}} (both in F)!
-//     - For b = 4 (i.e. (1,4) or (2,4)), either [4] in F (U_1={[4]}), OR U_1 contains >= 2 5-sets {[4]u{5}, [4]u{6}} (both in F)!
-//     - For b = 3 (i.e. (1,3)), U_1 is a subset of {y : [3] subset y, |y| >= 4} whose intersection is [3].
-//   And ANY z in iso is in max(F) AND min(F), so just keep ALL F \ (N_0 u M u M_0) in iso? No, track compatible elements with Fishburn directly!
+// Threshold search at 89/60 for four strict-interior cases on B_6.
+// A middle element may coincide with a separator. For example in
+// {{1},{2},{1,2},{1,2,3}} it equals the union of the minimal downset.
+// The complete upper bound, including boundaries, is R3Exact.lambda6_le_88.
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
+#include <string>
 #include <iostream>
 #include <numeric>
 #include <vector>
@@ -62,7 +46,12 @@ int main(int argc, char** argv) {
     const int W = 60;
     const int TARGET = 88;
     const int NEED = 89;
-    int case_filter = (argc > 1) ? stoi(argv[1]) : -1;
+    if (argc > 2 || (argc == 2 && (string(argv[1]).size() != 1 ||
+                                   argv[1][0] < '0' || argv[1][0] > '3'))) {
+        cerr << "Expected no arguments or a case index 0..3\n";
+        return 2;
+    }
+    const int case_filter = argc == 2 ? argv[1][0] - '0' : -1;
 
     uint16_t elts[62];
     int iw[62];
@@ -161,7 +150,7 @@ int main(int argc, char** argv) {
         };
         genM(genM, 0, 0, 0);
         // Sort validM by descending weight
-        sort(validM.begin(), validM.end(), [](auto& x, auto& y) { return x.second > y.second; });
+        stable_sort(validM.begin(), validM.end(), [](auto& x, auto& y) { return x.second > y.second; });
         int max_wM = validM.empty() ? 0 : validM[0].second;
         cout << "Case (" << a << "," << b << "): |M|=" << m_elts.size() << " validM=" << validM.size()
              << " max_wM=" << max_wM << " |N|=" << __builtin_popcountll(maskN)
@@ -205,9 +194,7 @@ int main(int argc, char** argv) {
         int64_t max_found = 0;
         for (size_t mi = 0; mi < validM.size(); ++mi) {
             uint64_t mc = validM[mi].first;
-            int wm = validM[mi].second;
             // Quick upper bound for (1,5): w(N) + w(T) + w(I) <= 120 (actually 120 - w(I))!
-            // If wm + 120 < NEED (impossible). Even better:
             //   For every x in N \ {A1}, x must NOT violate Fishburn with M_cur!
             //   Notice: EVERY element of N is < B1 (when b=5) and EVERY element of M_cur is > A1 (when a=1)!
             //   Check pairwise Fishburn compatibility with base_mand | mc!
@@ -216,7 +203,6 @@ int main(int argc, char** argv) {
             // Build candidate pool from (N u T u I) \ fixed that individually pass Fishburn with fixed
             int cands[64], nc = 0;
             int cw[64];
-            uint64_t ccomp[64];
             uint64_t pool = (maskN | maskT | maskI) & ~fixed;
             uint64_t pt = pool;
             while (pt) {
@@ -253,10 +239,10 @@ int main(int argc, char** argv) {
             // Order candidates by descending weight, with I last or highest degree first? Descending weight!
             int ord[64];
             iota(ord, ord + nc, 0);
-            sort(ord, ord + nc, [&](int u, int v) { return cw[u] > cw[v]; });
+            stable_sort(ord, ord + nc, [&](int u, int v) { return cw[u] > cw[v]; });
             int sc[64], sw[64];
             uint64_t sok[64]{};
-            uint64_t sN = 0, sT = 0, sI = 0;
+            uint64_t sN = 0, sT = 0;
             int inv_ord[64];
             for (int i = 0; i < nc; ++i) inv_ord[ord[i]] = i;
             for (int i = 0; i < nc; ++i) {
@@ -264,7 +250,6 @@ int main(int argc, char** argv) {
                 sw[i] = cw[ord[i]];
                 if ((maskN >> sc[i]) & 1ULL) sN |= (1ULL << i);
                 if ((maskT >> sc[i]) & 1ULL) sT |= (1ULL << i);
-                if ((maskI >> sc[i]) & 1ULL) sI |= (1ULL << i);
                 uint64_t om = ok_mask[ord[i]];
                 while (om) { int j = __builtin_ctzll(om); om &= om - 1; sok[i] |= (1ULL << inv_ord[j]); }
             }
@@ -287,8 +272,6 @@ int main(int argc, char** argv) {
                     else if ((sT >> i) & 1ULL) remT += sw[i];
                     else remI += sw[i];
                 }
-                int ubN = (a == 1) ? min(remN + remI, 60 - cur_NI) : (remN + remI);
-                int ubT = (b == 5) ? min(remT + remI, 60 - cur_TI) : (remT + remI);
                 if (a == 1 && b == 5) {
                     // w(N)+w(T)+w(I) = (w(N)+w(I)) + (w(T)+w(I)) - w(I) <= (60-cur_NI) + (60-cur_TI)
                     return min(remN + remT + remI, (60 - cur_NI) + (60 - cur_TI));
@@ -305,7 +288,7 @@ int main(int argc, char** argv) {
                     uint64_t ft2 = cur_set;
                     while (ft2) { int x = __builtin_ctzll(ft2); ft2 &= ft2 - 1; cout << " " << elts[x]; }
                     cout << "\n" << flush;
-                    exit(0);
+                    exit(1);
                 }
                 if (!avail) return;
                 if (cur_w + calc_ub(avail, cur_NI, cur_TI) < NEED) return;

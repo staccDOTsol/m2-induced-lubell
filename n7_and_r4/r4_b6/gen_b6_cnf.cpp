@@ -1,3 +1,5 @@
+#include <array>
+#include <string>
 #include <cstdint>
 #include <fstream>
 #include <iostream>
@@ -5,7 +7,7 @@
 using namespace std;
 
 int main(int argc, char** argv) {
-    const int n = 6, m = 62, K = 4;
+    const int m = 62, K = 4;
     int elts[62];
     for (int i = 0; i < m; ++i) elts[i] = i + 1;
     // Collect all 2-chains (a, b) with a strictly below b
@@ -59,6 +61,8 @@ int main(int argc, char** argv) {
     }
     // Fix {1} (idx 0) to color 0
     out << var(0, 0) << " 0\n";
+    out.close();
+    if (!out) return 1;
     cout << "Wrote " << out_path << " (" << nvars << " vars, " << nclauses << " clauses)\n";
     return 0;
 }

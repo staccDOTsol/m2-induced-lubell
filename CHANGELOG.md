@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30 — Two-layer verification and local CI
+
+- Replaced a false C++ success label with a fresh C++17 build and three exhaustive runs. The verifier checks both the full Fishburn families and the prefix Ferrers relaxation, including exact coverage, scores and witnesses.
+- Added the Lean 4.37.1 gate, an exact theorem and companion contract, and a regression test requiring failure when the checker source is absent.
+- Made companion runs reproducible under strict C++17 flags, isolated all generated files, and corrected the antichain count and threshold labels. The gate checks fresh B6 and B7 colorings against the committed JSON and Lean classes.
+- Removed unused simplifier arguments from four proof sites. The theorem statements are unchanged. Updated the manuscript and reproduction instructions to distinguish the Lean upper bound at six from finite threshold searches.
+
 ## 2026-12-29T14:35:00Z - Unconditional Lean 4.37.1 proof of `R_3^*(B | M_2) = 6` and `lambda_6(M_2) = 22/15`
 
 - Added the 11 remaining standalone zero-Mathlib Lean 4.37.1 modules to `r3_exact/` to complete the 19-file unconditional proof stack:

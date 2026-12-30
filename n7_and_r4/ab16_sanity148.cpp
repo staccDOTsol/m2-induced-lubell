@@ -10,7 +10,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <iostream>
-#include <numeric>
+#include <string>
+#include <utility>
 #include <set>
 #include <vector>
 #include <chrono>
@@ -85,7 +86,6 @@ static int max_ac_I(u128 av, int cap) {
 
 // Note: M has 30 elements, T' has 31 elements, N' has 31 elements, I has 32 elements.
 static int vM[30], vT[31], vN[31], vI[32];
-static u128 vM_comp_I[30];
 static int iwM[30], iwT[31], iwN[31], iwI[32];
 
 int main(int argc, char** argv) {
@@ -116,12 +116,13 @@ int main(int argc, char** argv) {
         else if (!has1 && !has7) vN[nN++] = i;
         else vI[nI++] = i;
     }
-    // Sort vM descending by weight (5s first, then 3s)
-    sort(vM, vM + nM, [&](int a, int b) { return iw[a] > iw[b]; });
-    // Sort vT descending by weight
-    sort(vT, vT + nT, [&](int a, int b) { return iw[a] > iw[b]; });
-    // Sort vI descending by weight
-    sort(vI, vI + nI, [&](int a, int b) { return iw[a] > iw[b]; });
+    // Resolve equal weights by mask so node counts are reproducible across libraries.
+    auto by_weight = [](int a, int b) {
+        return iw[a] != iw[b] ? iw[a] > iw[b] : a < b;
+    };
+    sort(vM, vM + nM, by_weight);
+    sort(vT, vT + nT, by_weight);
+    sort(vI, vI + nI, by_weight);
     for (int i = 0; i < nM; ++i) iwM[i] = iw[vM[i]];
     for (int i = 0; i < nT; ++i) iwT[i] = iw[vT[i]];
     for (int i = 0; i < nN; ++i) iwN[i] = iw[vN[i]];
@@ -194,10 +195,6 @@ int main(int argc, char** argv) {
     for (int a = 0; a < nT; ++a)
         for (int z = 0; z < nI; ++z)
             if ((comp[vT[a]] >> vI[z]) & 1) T_kill_I[a] |= (1u << z);
-
-    // Precompute I local comp mask
-    u128 I_mask_all = 0;
-    for (int z = 0; z < nI; ++z) I_mask_all |= bit128(vI[z]);
 
     long long total_nodes = 0;
     long long hits_need = 0;
@@ -342,13 +339,13 @@ int main(int argc, char** argv) {
         if (orb_nodes >= 100000 || oi == lo || oi == hi - 1 || (oi % 10 == 0)) {
             cout << "orb " << oi << "/" << orbits.size() << " wN=" << wN
                  << " nodes=" << orb_nodes << " max=" << max_seen
-                 << " h148=" << hits_148 << " h149=" << hits_need
+                 << " h148=" << hits_148 << " hits>=" << NEED << ": " << hits_need
                  << " t=" << sec << "s\n" << flush;
         }
     }
     double tot_sec = chrono::duration<double>(chrono::steady_clock::now() - t0).count();
     cout << "=== RANGE [" << lo << "," << hi << ") DONE: max_seen=" << max_seen
-         << " h148=" << hits_148 << " h149=" << hits_need
+         << " h148=" << hits_148 << " hits>=" << NEED << ": " << hits_need
          << " nodes=" << total_nodes << " t=" << tot_sec << "s ===\n" << flush;
     return 0;
 }

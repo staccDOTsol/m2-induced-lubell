@@ -4,6 +4,8 @@
 //   Then H = F \ max(F) <= P(M_1) \ {empty, M_1}, and {D(y) : y in max(F)} is a chain respecting U_H(x)!
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
+#include <string>
 #include <iostream>
 #include <numeric>
 #include <vector>
@@ -16,7 +18,11 @@ static int64_t binom(int n, int k) {
 }
 
 int main(int argc, char** argv) {
-    int n = (argc > 1) ? stoi(argv[1]) : 5;
+    if (argc > 2 || (argc == 2 && string(argv[1]) != "4" && string(argv[1]) != "5")) {
+        cerr << "Expected n = 4 or 5\n";
+        return 2;
+    }
+    const int n = argc == 2 ? argv[1][0] - '0' : 5;
     int m = (1 << n) - 2;
     vector<uint16_t> elts(m);
     for (int i = 0; i < m; ++i) elts[i] = (uint16_t)(i + 1);
@@ -100,7 +106,7 @@ int main(int argc, char** argv) {
             h_kept++;
             int corder[32];
             iota(corder, corder + nc, 0);
-            sort(corder, corder + nc, [&](int a, int b) { return cw[a] > cw[b]; });
+            stable_sort(corder, corder + nc, [&](int a, int b) { return cw[a] > cw[b]; });
             uint32_t c_ok[32]{};
             for (int a = 0; a < nc; ++a)
                 for (int b = 0; b < nc; ++b) {
@@ -123,7 +129,7 @@ int main(int argc, char** argv) {
                         cout << " " << M1;
                         for (int a = 0; a < nc; ++a) if ((chosen >> a) & 1) cout << " " << ap[cand[corder[a]]];
                         cout << "\n" << flush;
-                        exit(0);
+                        exit(1);
                     }
                     if (tot == target) {
                         eq_hits++;
@@ -165,6 +171,7 @@ int main(int argc, char** argv) {
         }
         cout << "  k=" << k << ": nh=" << nh << " na=" << na << " h_tested=" << h_tested << " h_kept=" << h_kept << " best=" << best_found << "/" << W << " eq_hits=" << eq_hits << "\n" << flush;
     }
+    if (best_found != target || eq_hits == 0) return 1;
     cout << "EXACT RESULT n=" << n << ": MAX = " << best_found << "/" << W << " (target = " << target << "/" << W << "), NO COUNTEREXAMPLE! eq_hits=" << eq_hits << "\n";
     return 0;
 }

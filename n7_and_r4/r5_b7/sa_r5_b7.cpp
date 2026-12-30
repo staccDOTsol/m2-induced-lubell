@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iostream>
 #include <random>
+#include <string>
 #include <vector>
 using namespace std;
 using u128 = unsigned __int128;
@@ -41,7 +42,11 @@ static int class_violations(u128 mask) {
 }
 
 int main(int argc, char** argv) {
-    const int n = 7, m = 126, K = (argc > 1) ? stoi(argv[1]) : 5;
+    const int m = 126, K = (argc > 1) ? stoi(argv[1]) : 5;
+    if (argc > 3 || K < 2 || K > 16 || (argc > 1 && to_string(K) != argv[1])) {
+        cerr << "Usage: sa_r5_b7 [colors 2..16 [output.json]]\n";
+        return 2;
+    }
     for (int i = 0; i < m; ++i) elts[i] = i + 1;
     for (int i = 0; i < m; ++i)
         for (int j = 0; j < m; ++j)
@@ -104,7 +109,7 @@ int main(int argc, char** argv) {
             }
         }
         if (totv == 0) {
-            string outp = "/Users/stacc/.gemini/antigravity/scratch/helium_m2_n7/r5_b7/coloring_k" + to_string(K) + ".json";
+            string outp = argc == 3 ? argv[2] : "coloring_k" + to_string(K) + ".json";
             ofstream out(outp);
             out << "{";
             for (int i = 0; i < m; ++i) {
@@ -112,6 +117,8 @@ int main(int argc, char** argv) {
                 out << "\"" << (i + 1) << "\": " << col[i];
             }
             out << "}\n";
+            out.close();
+            if (!out) return 1;
             cout << "FOUND ZERO-VIOLATION " << K << "-COLORING OF B_7! Wrote " << outp << "\n";
             return 0;
         }
