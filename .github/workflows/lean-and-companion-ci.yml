@@ -23,9 +23,13 @@ jobs:
         run: |
           set -euo pipefail
           test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.37.1'
-          sudo apt-get update
-          sudo apt-get install -y elan g++ python3-venv
-          elan toolchain install leanprover/lean4:v4.37.1
+          if command -v lean >/dev/null 2>&1 && lean --version | grep -q 'version 4.37.1' && command -v g++ >/dev/null 2>&1; then
+            echo "Using Lean 4.37.1 and g++ from PATH"
+          else
+            sudo apt-get update
+            sudo apt-get install -y elan g++ python3-venv
+            elan toolchain install leanprover/lean4:v4.37.1
+          fi
           lean --version
           python3 -m venv "$RUNNER_TEMP/m2env"
           "$RUNNER_TEMP/m2env/bin/python3" -m pip install 'python-sat==1.9.dev28' 'six==1.17.0'
