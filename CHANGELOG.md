@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-30 - Unconditional Lean 4.37.1 proof of `R_4^*(B | M_2) = 7` and `lambda_7(M_2) = 157/105`
+
+- Added the complete 24-module standalone zero-Mathlib Lean 4.37.1 proof stack in `r4_exact/` (`R4Core.lean`, `R4LYMCore.lean`, `R4H2.lean`, `R4Sym.lean`, `R4MaxM.lean`, `R4Cases.lean`, `R4StarLower.lean`, `R4AB16.lean`, `R4MaxM16.lean`, `R4Nested.lean`, `R4Cut.lean`, `R4Cut5Certs.lean`, `R4Cut5Grid.lean`, `R4Cut5.lean`, `R4Cut5Lr1.lean`, `R4Cut5Main.lean`, `R4AB16Ext.lean`, `R4Tail.lean`, `R4LYMEq.lean`, `R4Tail14.lean`, `R4AB15Ext.lean`, `R4AB15Main.lean`, `R4AB15Close.lean`, `R4Theorem.lean`).
+- Proved `R4Exact.lambda7_le_157` (`sumW7 F <= 157` for every duplicate-free Fishburn family `F` in `B_7 = 1..126`, giving `4 * 157 = 628 < 630`) and `R4Exact.r4_star_eq_7` (`R_4^*(B | M_2) = 7` unconditionally).
+- Updated `README.md` and `SHA256SUMS.txt`.
+- Verification status: clean from-scratch Lean `4.37.1 -DautoImplicit=false` build `24/24` `RC=0` (`0` errors, `0` `sorry`, `0` `admit`, `0` `native_decide`, zero Mathlib); all 7 headline theorems (`ab_1_6_with_A1_B1_le_157`, `ab_1_5_B1_not_in_F_63_le_157`, `ab_1_5_B1_not_in_F_95_le_157`, `lambda7_cutB_le_157`, `lambda7_le_157`, `r4_star_upper_7_unconditional`, `r4_star_eq_7`) depend strictly on `[propext, Classical.choice, Quot.sound]`.
+
 ## 2026-12-30 — Two-layer verification and local CI
 
 - Replaced a false C++ success label with a fresh C++17 build and three exhaustive runs. The verifier checks both the full Fishburn families and the prefix Ferrers relaxation, including exact coverage, scores and witnesses.
