@@ -24,3 +24,4 @@
 - Updated `README.md`, `r3_exact/README.md`, and `SHA256SUMS.txt`.
 - Metric delta: eliminated the `hlam` hypothesis completely; `lambda_6(M_2) = 22/15` (`sumW6 F <= 88`) and `R_3^*(B | M_2) = 6` are now 100% unconditionally Lean 4.37.1 kernel-proved.
 - Verification status: clean scratch `.olean` recompile `RC=0` (`0` errors, `0` `sorry`, `0` `native_decide`, zero Mathlib, 4 harmless `unusedSimpArgs` warnings in `R3Theorem.lean`); all 4 headline theorems (`lambda6_cutB_le_88`, `lambda6_le_88`, `r3_star_upper_6_unconditional`, `r3_star_eq_6`) depend strictly on `[propext, Classical.choice, Quot.sound]`.
+- 2026-12-29: Added GitHub Sponsors banner (one-time or monthly) at top of `README.md` and `.github/FUNDING.yml` (no code/proof files modified).

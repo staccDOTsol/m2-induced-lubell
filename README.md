@@ -1,3 +1,5 @@
+> Support independent math & formalization work (one-time or monthly): https://github.com/sponsors/staccDOTsol
+
 # Induced $M_2 = 2C_2$ Lubell Bounds, $R_2^*(B \mid M_2) = 4$, $R_3^*(B \mid M_2) = 6$, and $R_4^*(B \mid M_2) \ge 7$
 
 Author: Jarett Dunn (`@staccoverflow`)
