@@ -4,7 +4,7 @@ Author: Jarett Dunn (`@staccoverflow`)
 
 ## Verification scope
 
-The root gate runs all seven C++ programs here, both full orbit ranges, the B6 CNF generation, SAT solve, coloring check and B7 coloring search. It verifies the finite outputs against the reviewed contract. The threshold programs prune by the specified target. Their subthreshold scores are visited values. The endpoint bounds below and the completeness of the strict-interior reduction require separate mathematical justification. The equality and Ramsey upper bound depend on those steps.
+The root gate runs all seven C++ programs here, both full orbit ranges, the B6 CNF generation, SAT solve, coloring check and B7 coloring search. It verifies the finite outputs against the reviewed contract. The threshold programs prune by the specified target. Their subthreshold scores are visited values. The endpoint bounds below and the completeness of the strict-interior reduction require separate mathematical justification. These searches alone do not establish optimality at `148/105`. The independent [Lean proof](../R4Exact/R4Theorem.lean) uses the upper bound `157/105` to prove `R_4^*(B | M_2) = 7` unconditionally.
 
 ## Summary
 
@@ -23,7 +23,7 @@ The root gate runs all seven C++ programs here, both full orbit ranges, the B6 C
      - Color 1: `|F|=20, hist=[1, 1, 17, 0, 1], weight=5/4`.
      - Color 2: `|F|=17, hist=[1, 1, 1, 14, 0], weight=73/60`.
      - Color 3: `|F|=10, hist=[3, 1, 1, 1, 4], weight=27/20`.
-   - Conditional upper bound `R_4^*(B | M_2) <= 7`: `4 * lambda_7(M_2) = 4 * 148/105 = 592/105 < 6 = w_7(B_7)` assuming the stated upper bound for `lambda_7`.
+   - Upper bound `R_4^*(B | M_2) <= 7` follows in Lean from `4 * 157 = 628 < 630`, where 630 is the total weight of `B_7` scaled by 105.
 
 ## Reproduction
 

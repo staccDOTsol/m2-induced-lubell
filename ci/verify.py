@@ -16,6 +16,7 @@ CONTRACT = 'ci/contract.json'
 WORKFLOW = '.github/workflows/lean-and-companion-ci.yml'
 ROOT = Path.cwd()
 STANDARD = {'propext', 'Classical.choice', 'Quot.sound'}
+FLAT_ROOTS = ('r3_exact', 'R4Exact')
 HEARTBEATS = {'R3Lambda6': 400000, 'R3Cut15Final': 2000000, 'R3Theorem': 800000}
 
 
@@ -52,7 +53,7 @@ def integrity():
     missing = files - listed - {'SHA256SUMS.txt'}
     require(not missing, f'unlisted files {sorted(missing)}')
     require({WORKFLOW, CONTRACT, 'ci/verify.py', 'lean-toolchain'} <= listed, 'gate files missing')
-    subprocess.run(['shasum', '-a', '256', '-c', 'SHA256SUMS.txt'], check=True)
+    subprocess.run(['shasum', '-a', '256', '--check', '--strict', 'SHA256SUMS.txt'], check=True)
     return listed
 
 
@@ -95,6 +96,21 @@ example (c : Nat → Nat) (hc : ∀ x ∈ b6Domain, c x < 3)
     (hf : ∀ k, k < 3 → isFishburnProp (b6Domain.filter (fun x => c x == k))) :
     False := r3_star_eq_6.2 c hc hf
 """,
+    'R4Theorem': """
+open R4Exact
+example : b7Domain = List.range' 1 126 := rfl
+example : sumW7 b7Domain = 630 := total_b7_weight
+example (F : List Nat) (hnd : F.Nodup) (hs : ∀ x ∈ F, 1 ≤ x ∧ x ≤ 126)
+    (hf : isFishburnProp F) : sumW7 F ≤ 157 := lambda7_le_157 F hnd hs hf
+example :
+    (∃ col : Nat → Nat, (∀ x, 1 ≤ x → x ≤ 62 → col x < 4) ∧
+      (∀ a b c d, 1 ≤ a → a ≤ 62 → 1 ≤ b → b ≤ 62 → 1 ≤ c → c ≤ 62 → 1 ≤ d → d ≤ 62 →
+        col a = col b → col a = col c → col a = col d → isInduced2C2 a b c d = false)) ∧
+    (∀ col : Nat → Nat, (∀ x ∈ b7Domain, col x < 4) →
+      ∃ a b c d, a ∈ b7Domain ∧ b ∈ b7Domain ∧ c ∈ b7Domain ∧ d ∈ b7Domain ∧
+        col a = col b ∧ col a = col c ∧ col a = col d ∧ isInduced2C2 a b c d = true) :=
+  r4_star_eq_7
+""",
 }
 
 
@@ -112,12 +128,15 @@ def compile_proofs(proofs, temp):
         for name, axs in expected.items():
             require(isinstance(axs, list) and len(set(axs)) == len(axs)
                     and set(axs) <= STANDARD, f'invalid axiom contract for {name}')
-        # r3_exact is a separate Lean root with flat imports (e.g. import R3Core).
-        local = path.removeprefix('r3_exact/')
+        # Both Ramsey proofs use flat imports within their own Lean roots.
+        directory, _, relative = path.partition('/')
+        local = relative if directory in FLAT_ROOTS else path
         module = local[:-5].replace('/', '.')
         dest = build / local
         dest.parent.mkdir(exist_ok=True, parents=True)
         shutil.copyfile(path, dest)
+        # R4Theorem scopes maxRecDepth 4096 to cover7_weights (decide +kernel).
+        # Keep that local limit in the proof, with all compiler checks enabled.
         opts = [f'-DmaxHeartbeats={HEARTBEATS[module]}'] if module in HEARTBEATS else []
         print(f'Compiling {path}', flush=True)
         subprocess.run([*lean, *opts, '-o', local[:-5] + '.olean', local],
@@ -221,6 +240,7 @@ def smoke(tests, proofs, sources, temp):
 
 
 def main():
+    require(len(sys.argv) == 1, 'usage: python3 -I -B ci/verify.py')
     files = integrity()
     require(Path('lean-toolchain').read_text().strip() == PIN, 'wrong Lean pin')
     contract = json.loads(Path(CONTRACT).read_text(), object_pairs_hook=unique)
@@ -233,15 +253,14 @@ def main():
         temp = Path(scratch)
         # Preserve the reviewed order within each independent build. Lambda6LYM
         # imports M2ExactRamsey and therefore belongs to the root build.
-        stacks = {'root': {}, 'lambda': {}, 'r3': {}}
+        stacks = {name: {} for name in ('root', 'lambda', *FLAT_ROOTS)}
         for path, expected in proofs.items():
-            stack = 'root'
-            if path.startswith('r3_exact/'):
-                stack = 'r3'
-            elif path.startswith('lambda6_lean/') and path != 'lambda6_lean/Lambda6LYM.lean':
+            directory = path.partition('/')[0]
+            stack = directory if directory in FLAT_ROOTS else 'root'
+            if directory == 'lambda6_lean' and path != 'lambda6_lean/Lambda6LYM.lean':
                 stack = 'lambda'
             stacks[stack][path] = expected
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        with ThreadPoolExecutor(max_workers=len(stacks)) as pool:
             jobs = [pool.submit(compile_proofs, group, temp / name)
                     for name, group in stacks.items()]
             smoke(contract['smoke'], proofs, sources, temp / 'companions')

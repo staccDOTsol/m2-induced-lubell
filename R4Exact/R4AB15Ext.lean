@@ -168,6 +168,7 @@ private theorem projBitsList_isSub (bits : List Nat) (x y : Nat)
     (hfix : ∀ k < 7, k ∉ bits → x.testBit k = y.testBit k)
     (hx : x < 128) (hy : y < 128) :
     isSub (projBitsList bits x) (projBitsList bits y) = isSub x y := by
+  have _ := hy
   have h1 : isSub (projBitsList bits x) (projBitsList bits y) = true ↔
       ∀ j, (projBitsList bits x).testBit j = true → (projBitsList bits y).testBit j = true := by
     rw [isSub_iff_and]
@@ -274,10 +275,10 @@ private theorem popCount7_eq_offset_add_proj (bits : List Nat) (offset x : Nat)
       by_cases hm : a ∈ bits
       · have h1 : decide (a ∉ bits) = false := by simp [hm]
         have h2 : decide (a ∈ bits) = true := by simp [hm]
-        cases ha : x.testBit a <;> simp [hm, h1, h2, ih] <;> omega
+        cases ha : x.testBit a <;> simp [hm, ih] <;> omega
       · have h1 : decide (a ∉ bits) = true := by simp [hm]
         have h2 : decide (a ∈ bits) = false := by simp [hm]
-        cases ha : x.testBit a <;> simp [hm, h1, h2, ih] <;> omega
+        cases ha : x.testBit a <;> simp [hm, ih] <;> omega
   rw [hsplit (List.range 7)]
   congr 1
   have hsub1 : ∀ k ∈ (List.range 7).filter (fun k => decide (k ∈ bits) && x.testBit k),
@@ -394,7 +395,7 @@ private theorem sumW7_filter_split (A : List Nat) (p : Nat → Bool) :
   | nil => simp [sumW7]
   | cons a rs ih =>
     simp only [sumW7, List.filter_cons]
-    cases hp : p a <;> simp [hp, sumW7] <;> omega
+    cases hp : p a <;> simp [sumW7] <;> omega
 
 private def orAll : List Nat → Nat
   | [] => 0
@@ -782,7 +783,7 @@ theorem t_prime_le_50_plus_5_t6 (T' : List Nat) (hnd : T'.Nodup)
         have hr := ih (fun z hz => hmem z (List.mem_cons_of_mem y hz))
         have hwy : wk7 (popCount7 y) = w7 y := by
           simp only [wk7, w7]; cases popCount7 y <;> rfl
-        simp only [sumW7, List.map_cons, List.sum_cons, List.filter_cons, List.map_map, Function.comp] at hr ⊢
+        simp only [sumW7, List.map_cons, List.sum_cons, List.filter_cons, List.map_map] at hr ⊢
         by_cases hm : y ∈ t6Pool
         · simp [hm] at hst ⊢; rw [hwy] at hst; omega
         · simp [hm] at hst ⊢; rw [hwy] at hst; omega
@@ -894,7 +895,7 @@ theorem m_no_split_le_75 (N M : List Nat) (hndN : N.Nodup) (hndM : M.Nodup)
           have hr := List.all_eq_true.mp hall x (List.mem_range'.mpr ⟨x - 2, by omega, by omega⟩)
           simp [h0] at hr; omega
         have hr := ih (fun y hy => hb y (List.mem_cons_of_mem x hy))
-        rcases hpc with hp | hp | hp <;> simp only [sumW7, w7, List.filter_cons, hp, List.length_cons] <;> simp <;> omega
+        rcases hpc with hp | hp | hp <;> simp only [sumW7, w7, List.filter_cons, hp] <;> simp <;> omega
     exact haux N0 (fun x hx => ⟨(hN0_b x hx).1, (hN0_b x hx).2.1, (hN0_b x hx).2.2, fun e => h30_not (e ▸ hx)⟩)
   -- Helper: M_dj pool weight for given forbidden singleton count s
   let mPool : List Nat := [3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29]
@@ -960,7 +961,7 @@ theorem m_no_split_le_75 (N M : List Nat) (hndN : N.Nodup) (hndM : M.Nodup)
           have hh := List.all_eq_true.mp hall orN0 (List.mem_range.mpr (by omega))
           have h3' : popCount7 orN0 = 3 := by rw [hr, hr3]
           simp [hsub30, h3'] at hh; exact hh
-        simp only [hr4, hr3, ite_false, ite_true]
+        simp only [hr3, ite_true]
         exact Nat.le_trans (sumW7_sublist_le M_ab [1 ||| orN0] hM_ab_nd hsub1) (Nat.le_of_eq hw3)
       · have hsub30 : isSub orN0 30 = true := orAll_isSub N0 30 (fun x hx => by
           have ⟨hx1, hx2, hx0⟩ := hN0_b x hx
@@ -1402,7 +1403,7 @@ theorem m_no_split_le_75 (N M : List Nat) (hndN : N.Nodup) (hndM : M.Nodup)
                   have hnc := hN_ac p (List.mem_filter.mp hp0).1 u (List.mem_filter.mp hu0).1 hne
                   simp [(Bool.or_eq_false_iff.mp hnc).1])⟩
               cases hTr : T with
-              | nil => simp [hTr]
+              | nil => simp
               | cons t1 rs =>
                 cases rs with
                 | nil => simp
@@ -1737,7 +1738,7 @@ theorem m_no_split_le_75 (N M : List Nat) (hndN : N.Nodup) (hndM : M.Nodup)
               simp [hne] at hh
               have hh2 := hh p hp1 (by omega)
               have hpm : p % 2 = 0 := by have := Nat.testBit_zero p; rw [hp_b0] at this; simpa using this.symm
-              simp [hp_b0, hppc, hns1, hns2, hpm] at hh2; exact hh2
+              simp [hppc, hns1, hns2, hpm] at hh2; exact hh2
             have hs30 : isSub orN0 30 = true := orAll_isSub N0 30 (fun z hz => by
               have ⟨h1, h2, h0⟩ := hN0_b z hz
               have hall : (List.range' 2 29).all (fun t => t.testBit 0 || isSub t 30) = true := by decide

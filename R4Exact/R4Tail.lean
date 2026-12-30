@@ -159,7 +159,7 @@ private theorem sum_chain_single (ps : List (List Nat)) (M N : Nat) (comb : Nat 
           intro qs pred
           have heq : qs.filter (fun p => (qs.filter pred).contains p) = qs.filter pred := by
             apply List.filter_congr; intro p hp
-            apply Bool.eq_iff_iff.mpr; simp [List.contains_iff_mem, hp]
+            apply Bool.eq_iff_iff.mpr; simp [hp]
           rw [heq]
         rw [hsum_ind, hnd_filt, hw_eq x hx, ← Nat.mul_assoc,
           Nat.mul_comm (ps.filter _).length (w7k _), Nat.mul_assoc, hcnt (f x) (hf_b x hx), Nat.mul_comm]
@@ -214,7 +214,7 @@ private theorem hit_sum_le_first {ps : List (List Nat)} (comb : Nat → Nat) (of
           simp only [List.map_cons, List.sum_cons, hpf, Bool.false_eq_true, ite_false, Nat.zero_add, hr,
             List.mem_cons, Ne.symm he, false_or]
     have := haux A hnd (fun y hy => hy)
-    rw [if_pos hx0] at this; exact this
+    rw [ite_eq_left hx0] at this; exact this
 
 -- Exact B_4 24-chain bound for (1, 3) with N = [1, 2, 4]: sumW7 I + sumW7 T <= 90!
 -- And if 125 not in T and 123 not in T: sumW7 I + sumW7 T <= 75!
@@ -242,7 +242,7 @@ theorem b4_chain_bound_13 (T I : List Nat) (hndT : T.Nodup) (hndI : I.Nodup)
     refine ⟨?_, hf_b4 z ⟨h1, h2⟩⟩
     have hc : (List.range' 1 126).all (fun t => !(t &&& 7 == 0) || decide (1 ≤ t >>> 3)) = true := by decide
     have hr := List.all_eq_true.mp hc z (List.mem_range'.mpr ⟨z - 1, by omega, by omega⟩)
-    simp only [Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq] at hr
+    simp only [Bool.or_eq_true, Bool.not_eq_true'] at hr
     exact decide_eq_true_eq.mp (hr.resolve_left (by simp [hd]))
   let T0 := T.filter (fun y => (y &&& 6) == 0)
   let T2 := T.filter (fun y => (y &&& 6) == 2)
@@ -312,7 +312,7 @@ theorem b4_chain_bound_13 (T I : List Nat) (hndT : T.Nodup) (hndI : I.Nodup)
     have hc : (List.range' 1 126).all (fun t => !(isSub 1 t && (t &&& 6 == m)) || (w7 t == w7k (1 + popCount7 m + popCount7 (t >>> 3)))) = true := by
       rcases hm with rfl|rfl|rfl|rfl <;> decide
     have hr := List.all_eq_true.mp hc y (List.mem_range'.mpr ⟨y - 1, by omega, by omega⟩)
-    simp only [Bool.or_eq_true, Bool.not_eq_true', Bool.and_eq_true, beq_iff_eq] at hr
+    simp only [Bool.or_eq_true, Bool.not_eq_true', beq_iff_eq] at hr
     rcases hr with h | h
     · exfalso; simp [hs1, hym] at h
     · exact h
@@ -491,7 +491,7 @@ theorem b4_chain_bound_13 (T I : List Nat) (hndT : T.Nodup) (hndI : I.Nodup)
       · rw [h]; rfl
       · have hr := (hpc_range (fT y) (hT_f_pos y (List.mem_filter.mp hy).1)).1
         have hp0 : popCount7 0 = 0 := by decide
-        rw [h, hp0, Nat.add_zero]; exact (if_pos (by omega : 0 < popCount7 (fT y))).symm
+        rw [h, hp0, Nat.add_zero]; exact (ite_eq_left (by omega : 0 < popCount7 (fT y))).symm
     have hv2 : (T2.map (fun y => if (perms4.filter (fun q => prefMask q (popCount7 (fT y)) == fT y)).contains p
         then w7k (1 + popCount7 2 + popCount7 (fT y)) * comb4 (popCount7 (fT y)) else 0)).sum =
         if 0 < j2 then w7k (2 + j2) * comb4 j2 else 0 := by
@@ -499,7 +499,7 @@ theorem b4_chain_bound_13 (T I : List Nat) (hndT : T.Nodup) (hndI : I.Nodup)
       · rw [h]; rfl
       · have hr := (hpc_range (fT y) (hT_f_pos y (List.mem_filter.mp hy).1)).1
         have hp2 : popCount7 2 = 1 := by decide
-        rw [h, hp2]; exact (if_pos (by omega : 0 < popCount7 (fT y))).symm
+        rw [h, hp2]; exact (ite_eq_left (by omega : 0 < popCount7 (fT y))).symm
     have hv4 : (T4.map (fun y => if (perms4.filter (fun q => prefMask q (popCount7 (fT y)) == fT y)).contains p
         then w7k (1 + popCount7 4 + popCount7 (fT y)) * comb4 (popCount7 (fT y)) else 0)).sum =
         if 0 < j4 then w7k (2 + j4) * comb4 j4 else 0 := by
@@ -507,7 +507,7 @@ theorem b4_chain_bound_13 (T I : List Nat) (hndT : T.Nodup) (hndI : I.Nodup)
       · rw [h]; rfl
       · have hr := (hpc_range (fT y) (hT_f_pos y (List.mem_filter.mp hy).1)).1
         have hp4 : popCount7 4 = 1 := by decide
-        rw [h, hp4]; exact (if_pos (by omega : 0 < popCount7 (fT y))).symm
+        rw [h, hp4]; exact (ite_eq_left (by omega : 0 < popCount7 (fT y))).symm
     have hv6 : (T6.map (fun y => if (perms4.filter (fun q => prefMask q (popCount7 (fT y)) == fT y)).contains p
         then w7k (1 + popCount7 6 + popCount7 (fT y)) * comb4 (popCount7 (fT y)) else 0)).sum =
         if 0 < j6 then w7k (3 + j6) * comb4 j6 else 0 := by
@@ -515,7 +515,7 @@ theorem b4_chain_bound_13 (T I : List Nat) (hndT : T.Nodup) (hndI : I.Nodup)
       · rw [h]; rfl
       · have hr := (hpc_range (fT y) (hT_f_pos y (List.mem_filter.mp hy).1)).1
         have hp6 : popCount7 6 = 2 := by decide
-        rw [h, hp6]; exact (if_pos (by omega : 0 < popCount7 (fT y))).symm
+        rw [h, hp6]; exact (ite_eq_left (by omega : 0 < popCount7 (fT y))).symm
     rw [hvI, hv0, hv2, hv4, hv6]
     have h0I : j0 = 0 ∨ j0 < aI := by
       rcases hj0 with ⟨rfl, _⟩ | ⟨y, hy, rfl, hp0, _⟩; exact Or.inl rfl
@@ -598,7 +598,7 @@ theorem b4_chain_bound_13 (T I : List Nat) (hndT : T.Nodup) (hndI : I.Nodup)
       (qs.map (fun p => g1 p + g2 p + g3 p + g4 p + g5 p)).sum := by
     intro qs g1 g2 g3 g4 g5; induction qs with
     | nil => simp
-    | cons _ _ ih => simp only [List.map_cons, List.sum_cons, ih]; omega
+    | cons _ _ ih => simp only [List.map_cons, List.sum_cons]; omega
   have hsum_le : ∀ (qs : List (List Nat)) (g : List Nat → Nat) (c : Nat),
       (∀ p ∈ qs, g p ≤ c) → (qs.map g).sum ≤ qs.length * c := by
     intro qs g c h; induction qs with
@@ -669,7 +669,7 @@ theorem ab_1_3_general_le_157 (N M T I : List Nat)
         · have : k = 0 ∨ k = 1 ∨ k = 2 := by omega
           rcases this with rfl|rfl|rfl
           · have hns := (hbI z hz).2.2.2
-            cases ht : z.testBit 0; simp [ht]
+            cases ht : z.testBit 0; simp
             exfalso; have hs : isSub 1 z = true := by
               rw [isSub_iff_and]; apply Nat.eq_of_testBit_eq; intro j; cases j
               · rw [Nat.testBit_and, ht]; rfl
@@ -677,7 +677,7 @@ theorem ab_1_3_general_le_157 (N M T I : List Nat)
             rw [hs] at hns; cases hns
           · have hnc := hNI_ac 2 (List.mem_append_left _ h2) z (List.mem_append_right _ hz) (hdisjNI 2 h2 z hz)
             have hns := (Bool.or_eq_false_iff.mp hnc).1
-            cases ht : z.testBit 1; simp [ht]
+            cases ht : z.testBit 1; simp
             exfalso; have hs : isSub 2 z = true := by
               rw [isSub_iff_and]; apply Nat.eq_of_testBit_eq; intro j
               rw [Nat.testBit_and, show (2 : Nat) = 1 <<< 1 from rfl, M2ExactRamsey.testBit_one_shiftLeft]
@@ -685,7 +685,7 @@ theorem ab_1_3_general_le_157 (N M T I : List Nat)
             rw [hs] at hns; cases hns
           · have hnc := hNI_ac 4 (List.mem_append_left _ h4) z (List.mem_append_right _ hz) (hdisjNI 4 h4 z hz)
             have hns := (Bool.or_eq_false_iff.mp hnc).1
-            cases ht : z.testBit 2; simp [ht]
+            cases ht : z.testBit 2; simp
             exfalso; have hs : isSub 4 z = true := by
               rw [isSub_iff_and]; apply Nat.eq_of_testBit_eq; intro j
               rw [Nat.testBit_and, show (4 : Nat) = 1 <<< 2 from rfl, M2ExactRamsey.testBit_one_shiftLeft]
@@ -978,25 +978,25 @@ theorem b3_chain_bound_24 (T I : List Nat) (hndT : T.Nodup) (hndI : I.Nodup)
         if 0 < j0 then w7k (2 + j0) * comb3 j0 else 0 := by
       rcases hj0 with ⟨rfl, h⟩ | ⟨y, hy, rfl, _, h⟩; rw [h]; rfl
       have hr := (hpc_range (f y) (hT_pos y (List.mem_filter.mp hy).1)).1
-      rw [h, show popCount7 0 = 0 from by decide, Nat.add_zero]; exact (if_pos (by omega : 0 < popCount7 (f y))).symm
+      rw [h, show popCount7 0 = 0 from by decide, Nat.add_zero]; exact (ite_eq_left (by omega : 0 < popCount7 (f y))).symm
     have hv4 : (T4.map (fun y => if (perms3.filter (fun q => prefMask q (popCount7 (f y)) == f y)).contains p
         then w7k (2 + popCount7 4 + popCount7 (f y)) * comb3 (popCount7 (f y)) else 0)).sum =
         if 0 < j4 then w7k (3 + j4) * comb3 j4 else 0 := by
       rcases hj4 with ⟨rfl, h⟩ | ⟨y, hy, rfl, _, h⟩; rw [h]; rfl
       have hr := (hpc_range (f y) (hT_pos y (List.mem_filter.mp hy).1)).1
-      rw [h, show popCount7 4 = 1 from by decide]; exact (if_pos (by omega : 0 < popCount7 (f y))).symm
+      rw [h, show popCount7 4 = 1 from by decide]; exact (ite_eq_left (by omega : 0 < popCount7 (f y))).symm
     have hv8 : (T8.map (fun y => if (perms3.filter (fun q => prefMask q (popCount7 (f y)) == f y)).contains p
         then w7k (2 + popCount7 8 + popCount7 (f y)) * comb3 (popCount7 (f y)) else 0)).sum =
         if 0 < j8 then w7k (3 + j8) * comb3 j8 else 0 := by
       rcases hj8 with ⟨rfl, h⟩ | ⟨y, hy, rfl, _, h⟩; rw [h]; rfl
       have hr := (hpc_range (f y) (hT_pos y (List.mem_filter.mp hy).1)).1
-      rw [h, show popCount7 8 = 1 from by decide]; exact (if_pos (by omega : 0 < popCount7 (f y))).symm
+      rw [h, show popCount7 8 = 1 from by decide]; exact (ite_eq_left (by omega : 0 < popCount7 (f y))).symm
     have hv12 : (T12.map (fun y => if (perms3.filter (fun q => prefMask q (popCount7 (f y)) == f y)).contains p
         then w7k (2 + popCount7 12 + popCount7 (f y)) * comb3 (popCount7 (f y)) else 0)).sum =
         if 0 < j12 then w7k (4 + j12) * comb3 j12 else 0 := by
       rcases hj12 with ⟨rfl, h⟩ | ⟨y, hy, rfl, _, h⟩; rw [h]; rfl
       have hr := (hpc_range (f y) (hT_pos y (List.mem_filter.mp hy).1)).1
-      rw [h, show popCount7 12 = 2 from by decide]; exact (if_pos (by omega : 0 < popCount7 (f y))).symm
+      rw [h, show popCount7 12 = 2 from by decide]; exact (ite_eq_left (by omega : 0 < popCount7 (f y))).symm
     rw [hvI, hv0, hv4, hv8, hv12]
     have h0I : j0 = 0 ∨ j0 < aI := by
       rcases hj0 with ⟨rfl, _⟩ | ⟨y, hy, rfl, hp0, _⟩; exact Or.inl rfl
@@ -1261,7 +1261,7 @@ theorem ab_2_4_no_A0_le_157 (N M T I : List Nat)
             have heq : f.length = (if 1 ∈ xs then 1 else 0) + (if 2 ∈ xs then 1 else 0) + (if 4 ∈ xs then 1 else 0) + (if 8 ∈ xs then 1 else 0) := by
               show (([1,2,4,8] : List Nat).filter (fun u => xs.contains u)).length = _
               by_cases c1 : 1 ∈ xs <;> by_cases c2 : 2 ∈ xs <;> by_cases c4 : 4 ∈ xs <;> by_cases c8 : 8 ∈ xs <;>
-                simp [List.filter_cons, List.contains_iff_mem, c1, c2, c4, c8]
+                simp [c1, c2, c4, c8]
             omega
           have hlen_S := hcnt S (hndN.filter _) hS_sub
           by_cases c1 : 1 ∈ S <;> by_cases c2 : 2 ∈ S <;> by_cases c4 : 4 ∈ S <;> by_cases c8 : 8 ∈ S <;>

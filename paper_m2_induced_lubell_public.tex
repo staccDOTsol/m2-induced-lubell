@@ -69,7 +69,7 @@ Katona, Mao, Ozeki, and Wang~\cite{kmow2025} studied the weak (non-induced) pose
 
 To keep the convention unmistakable: (i) the host poset is $B_n = 2^{[n]} \setminus \{\varnothing, [n]\}$ (equivalently $2^{[n]}$, since $\varnothing$ and $[n]$ are comparable with every set and never lie in an induced $M_2$); (ii) colorings are unrestricted $2$-colorings of all elements of $B_n$; (iii) the star in $R_k^*(B \mid M_2)$ forbids a monochromatic \emph{induced} copy of $M_2 = 2C_2$ with all four cross pairs incomparable, whereas $R_k(B \mid M_2)$ in~\cite{kmow2025} forbids a weak (non-induced) copy; and (iv) by definition of the minimum $N$, an avoiding $2$-coloring of $B_3$ proves $R_2^*(B \mid M_2) \ge 4$, while the absence of any avoiding $2$-coloring of $B_4$ proves $R_2^*(B \mid M_2) \le 4$, hence $R_2^*(B \mid M_2) = 4$ (correcting an off-by-one indexing typo in our initial draft, which mistakenly wrote $\ge 5$ instead of $\le 4$ from the non-$2$-colorability of $B_4$; we thank Yuan Si for catching this indexing question, and note that $R_2^*(B \mid M_2) = 4$ agrees with the unpublished note of Ronald Fowler mentioned in his correspondence).
 
-We emphasize clearly that Conjecture~\ref{conj:main} remains \emph{open} in general for $n \ge 7$. Our main proved contributions are exact small-case resolutions, an unconditional determination of the induced two-color Ramsey number, a structural reduction isolating the exact remaining lemmas, and standalone zero-Mathlib Lean~4 formalizations.
+Conjecture~\ref{conj:main} remains open in general for $n \ge 7$. For $n=7$, a maximal chain together with the full middle layer has Lubell weight $M_7=148/105$. The separate Lean proof of the upper bound gives $\lambda_7(M_2) \le 157/105$. Together with an avoiding four-coloring of $B_6$, this proves $R_4^*(B\mid M_2)=7$ unconditionally (Section~\ref{sec:verify}).
 
 \begin{theorem}[Exact small cases and induced Ramsey number]\label{thm:ramsey}
 \leavevmode
@@ -192,13 +192,14 @@ We summarize what is proved and what remains open:
 
 \section{Formal verification and reproducible computation}\label{sec:verify}
 
-The verification command \code{python3 -I -B ci/verify.py} builds all 34 Lean modules with Lean~4 v4.37.1, implicit variables disabled and warnings treated as errors. It compares each compiled theorem and its transitive axiom set with a reviewed inventory. The only allowed axioms are \code{propext}, \code{Classical.choice} and \code{Quot.sound}. Key modules include the following.
+The verification command \code{python3 -I -B ci/verify.py} builds all 58 Lean modules with Lean~4 v4.37.1, implicit variables disabled and warnings treated as errors. It compares each compiled theorem and its transitive axiom set with a reviewed inventory. The only allowed axioms are \code{propext}, \code{Classical.choice} and \code{Quot.sound}. Key modules include the following.
 \begin{itemize}
 	\item \code{M2InducedLubell.lean} (1,815 lines): general structural theorems (Section~\ref{sec:intro}, Theorem~\ref{thm:struct}).
 	\item \code{Hilton1977.lean} (1,359 lines): self-contained proof of Hilton's (1977) cross-intersecting inequality via simultaneous shifting (zero Kruskal-Katona).
 	\item \code{HiltonBridge.lean} uses the preceding proof to discharge the Hilton hypothesis in the single-layer boundary theorem. The size, disjointness and nesting hypotheses remain explicit.
 	\item \code{M2ExactRamsey.lean} (1,453 lines): general LYM inequality via lower shadow, exact $S_k$-symmetry kernel certificates for $n = 4, 5$, exact $n = 6$ witness attaining $22/15$, and exact Ramsey sum checks for $n = 5, 6$.
 	\item \code{R3StarLowerCert.lean} certifies the three-color lower bound on $B_5$. The 19 modules in \code{r3\_exact/} include the weight upper bound on $B_6$ and its Ramsey consequence in \code{R3Theorem.lean}.
+	\item All 24 modules in \code{R4Exact/} use only local imports. The theorem \code{lambda7\_le\_157} in \code{R4Theorem.lean} bounds the Lubell weight of each avoiding class by $157/105$. Four such classes cannot cover $B_7$, since $4\cdot157=628<630=6\cdot105$. Together with an explicit avoiding four-coloring of $B_6$, this proves $R_4^*(B\mid M_2)=7$ unconditionally (\code{R4Exact.r4\_star\_eq\_7}). The separate C++ program \code{sa\_b7.cpp} checks a witness of weight $148/105$.
 \end{itemize}
 The script \code{verify\_m2\_lubell.py} uses exact arithmetic for all $2^{14}$ families at $n=4$, the $125$ selected orbits at $n=5$ ($1{,}305$ search nodes), the $n=6$ witness, $2{,}660$ rank-one triples, $2{,}357$ coupling triples with $k=\lfloor n/2\rfloor$, Ramsey sums for $2\le k\le100$, and three negative controls. The $n=6$ C++ programs search for weight at least $89/60$ in the height-two and strict-interior cases. Their subthreshold scores do not establish a height-two maximum. The complete upper bound uses Lean, including the separator endpoints.
 

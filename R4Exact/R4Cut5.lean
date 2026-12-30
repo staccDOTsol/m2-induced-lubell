@@ -389,7 +389,7 @@ private theorem list_idxOf_getElem_eq (xs : List Nat) (hnd : xs.Nodup) (i : Nat)
       have hne : x ≠ rs[j] := fun e => (List.nodup_cons.mp hnd).1 (e ▸ List.getElem_mem hj_lt)
       have hbeq : (x == rs[j]) = false := beq_false_of_ne hne
       have hih := ih (List.nodup_cons.mp hnd).2 j hj_lt
-      simp only [List.getElem_cons_succ, List.idxOf_cons, hbeq, cond_false, hih]
+      simp only [List.getElem_cons_succ, List.idxOf_cons, hbeq, hih]
       rfl
 
 private theorem list_getElem_idxOf_eq (xs : List Nat) (x : Nat) (hx : x ∈ xs) :
@@ -402,7 +402,7 @@ private theorem list_getElem_idxOf_eq (xs : List Nat) (x : Nat) (hx : x ∈ xs) 
     · have hbeq : (y == x) = false := beq_false_of_ne hxy
       have hx' := (List.mem_cons.mp hx).resolve_left (Ne.symm hxy)
       have := ih hx'
-      simp only [List.idxOf_cons, hbeq, cond_false, List.getElem_cons_succ]
+      simp only [List.idxOf_cons, hbeq]
       exact this
 
 -- Clean version of `exists_b5_perm` with inverse `p(order[i]) = i`:
@@ -522,7 +522,7 @@ theorem exists_perm_to_high (S : List Nat) (hnd : S.Nodup) (hsub : ∀ i ∈ S, 
   have hmem_all : ∀ x < 7, x ∈ order := fun x hx => by
     by_cases hS : x ∈ S
     · exact List.mem_append_right _ hS
-    · exact List.mem_append_left _ (List.mem_filter.mpr ⟨List.mem_range.mpr hx, by simp [List.contains_iff_mem, hS]⟩)
+    · exact List.mem_append_left _ (List.mem_filter.mpr ⟨List.mem_range.mpr hx, by simp [hS]⟩)
   let p : Nat → Nat := fun x => if x < 7 then order.idxOf x else x
   refine ⟨p, ⟨fun x hx => by
       simp only [p, hx, ↓reduceIte]; have := List.idxOf_lt_length_of_mem (hmem_all x hx); omega,
@@ -855,9 +855,9 @@ theorem b5_ge2_fishburn_le_56 (L : List Nat) (hnd : L.Nodup)
           exact permMask7_testBit_of_eq p hp w (ord.getD j 0) j (by have := hord_lt _ hm; omega) (hpmap j hj)
         have hrl : rest.length = 3 := by simp [ord] at hord_len; omega
         have hget4 : ord.getD 4 0 = iu := by
-          simp [ord, List.getD, List.getElem?_append_right (by omega : rest.length ≤ 4), hrl]
+          simp [ord, List.getD, hrl]
         have hget3 : ord.getD 3 0 = iv := by
-          simp [ord, List.getD, List.getElem?_append_right (by omega : rest.length ≤ 3), hrl]
+          simp [ord, List.getD, hrl]
         have hget_lt3 : ∀ j < 3, ord.getD j 0 ≠ iu ∧ ord.getD j 0 ≠ iv ∧ ord.getD j 0 < 5 := fun j hj => by
           have hm : ord.getD j 0 ∈ rest := by
             have : j < rest.length := by omega

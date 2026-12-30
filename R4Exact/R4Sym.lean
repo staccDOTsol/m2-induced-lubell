@@ -383,6 +383,8 @@ theorem canonPerm7_isPerm7_and_maps (A B : Nat) (hA : 1 ≤ A ∧ A ≤ 126) (hB
     isPerm7 p ∧
     permMask7 p A = (1 <<< popCount7 A) - 1 ∧
     permMask7 p B = (1 <<< popCount7 B) - 1 := by
+  have _ := hA
+  have _ := hB
   let gA := ([0, 1, 2, 3, 4, 5, 6] : List Nat).filter (fun k => A.testBit k)
   let gBA := ([0, 1, 2, 3, 4, 5, 6] : List Nat).filter (fun k => !A.testBit k && B.testBit k)
   let gOut := ([0, 1, 2, 3, 4, 5, 6] : List Nat).filter (fun k => !B.testBit k)

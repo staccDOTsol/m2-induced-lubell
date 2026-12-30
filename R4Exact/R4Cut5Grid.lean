@@ -275,7 +275,7 @@ theorem nested_i_lo_s2_le_55 (I : List Nat) (hnd : I.Nodup)
     have hsh : ∀ k n : Nat, (n >>> k) >>> 1 = n >>> (k + 1) := fun k n => by
       rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, ← Nat.pow_add]
     have hcol_eq : col z = ((z >>> 2) &&& 1) + ((z >>> 3) &&& 1) + ((z >>> 4) &&& 1) + ((z >>> 5) &&& 1) := by
-      simp only [col, M2ExactRamsey.popCount, hsh, Nat.shiftRight_zero]
+      simp only [col, M2ExactRamsey.popCount, hsh]
       have hb : ∀ k, k < 4 → ((((z >>> 2) &&& 15) >>> k) &&& 1) = ((z >>> (2 + k)) &&& 1) := by
         intro k hk; apply Nat.eq_of_testBit_eq; intro j
         cases j with
@@ -290,7 +290,7 @@ theorem nested_i_lo_s2_le_55 (I : List Nat) (hnd : I.Nodup)
           have h2le : 2 ≤ 2 ^ (j' + 1) := by omega
           have hl1 : ((z >>> 2 &&& 15) >>> k) % 2 < 2 ^ (j' + 1) := by omega
           have hl2 : (z >>> (2 + k)) % 2 < 2 ^ (j' + 1) := by omega
-          simp [Nat.testBit_and, Nat.testBit_lt_two_pow hl1, Nat.testBit_lt_two_pow hl2]
+          simp [Nat.testBit_lt_two_pow hl1, Nat.testBit_lt_two_pow hl2]
       have h0 := hb 0 (by omega); simp only [Nat.shiftRight_zero, Nat.add_zero] at h0
       have h1 := hb 1 (by omega); have h2 := hb 2 (by omega); have h3 := hb 3 (by omega)
       change _ = (z >>> 3 &&& 1) at h1; change _ = (z >>> 4 &&& 1) at h2; change _ = (z >>> 5 &&& 1) at h3
@@ -304,13 +304,13 @@ theorem nested_i_lo_s2_le_55 (I : List Nat) (hnd : I.Nodup)
           have h3b : (3 : Nat).testBit k = true := by
             have : k = 0 ∨ k = 1 := by omega
             rcases this with rfl|rfl <;> rfl
-          simp [Nat.testBit_and, Nat.testBit_shiftRight, h3b, Nat.add_comm]
+          simp [Nat.testBit_and, h3b]
         | succ j' =>
           have h2le : 2 ≤ 2 ^ (j' + 1) := by
             have := Nat.pow_le_pow_right (by decide : 0 < 2) (by omega : 1 ≤ j' + 1); omega
           have hl1 : (z >>> k) % 2 < 2 ^ (j' + 1) := by omega
           have hl2 : ((z &&& 3) >>> k) % 2 < 2 ^ (j' + 1) := by omega
-          simp [Nat.testBit_and, Nat.testBit_lt_two_pow hl1, Nat.testBit_lt_two_pow hl2]
+          simp [Nat.testBit_lt_two_pow hl1, Nat.testBit_lt_two_pow hl2]
       rw [hb 0 (by omega), hb 1 (by omega)]; rcases h3 with h|h|h <;> simp [row, h]
     have hpc : popCount7 z = 1 + row z + col z := by
       rw [popCount7_decomp z, h6, hcol_eq]; omega
@@ -362,7 +362,7 @@ theorem nested_i_lo_s2_le_55 (I : List Nat) (hnd : I.Nodup)
           have : M2ExactRamsey.popCount 4 t ≤ 4 := by
             have hsh : ∀ k n : Nat, (n >>> k) >>> 1 = n >>> (k + 1) := fun k n => by
               rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, ← Nat.pow_add]
-            simp only [M2ExactRamsey.popCount, hsh, Nat.shiftRight_zero]
+            simp only [M2ExactRamsey.popCount, hsh]
             have := Nat.and_le_right (n := t) (m := 1); have := Nat.and_le_right (n := t >>> 1) (m := 1)
             have := Nat.and_le_right (n := t >>> (1 + 1)) (m := 1); have := Nat.and_le_right (n := t >>> (1 + 1 + 1)) (m := 1); omega
           exact this : M2ExactRamsey.popCount 4 t ≤ 4)
@@ -487,7 +487,7 @@ theorem nested_i_lo_s2_le_55 (I : List Nat) (hnd : I.Nodup)
     have hcol_lt5 : ∀ z, col z < 5 := fun z => by
       have hsh : ∀ k n : Nat, (n >>> k) >>> 1 = n >>> (k + 1) := fun k n => by
         rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul, ← Nat.pow_add]
-      simp only [col, M2ExactRamsey.popCount, hsh, Nat.shiftRight_zero]
+      simp only [col, M2ExactRamsey.popCount, hsh]
       have := Nat.and_le_right (n := (z >>> 2) &&& 15) (m := 1)
       have := Nat.and_le_right (n := ((z >>> 2) &&& 15) >>> 1) (m := 1)
       have := Nat.and_le_right (n := ((z >>> 2) &&& 15) >>> (1 + 1)) (m := 1)
@@ -508,7 +508,7 @@ theorem nested_i_lo_s2_le_55 (I : List Nat) (hnd : I.Nodup)
           have : rs2 = [] := by rw [h2] at hl2; cases rs2 <;> simp_all
           subst this; have ⟨hz2, hr2⟩ := hmem_f 2 z2 (by change z2 ∈ r2; rw [h2]; exact List.mem_cons_self)
           have := hwt_eq z2 (hIp_sub z2 hz2); rw [hr2] at this
-          have := (hk1 (col z2) (hcol_lt5 z2)).2; simp [this]; omega
+          have := (hk1 (col z2) (hcol_lt5 z2)).2; simp; omega
       | cons z1 rs1 =>
         have : rs1 = [] := by rw [h1] at hl1; cases rs1 <;> simp_all
         subst this; have ⟨hz1, hr1⟩ := hmem_f 1 z1 (by change z1 ∈ r1; rw [h1]; exact List.mem_cons_self)

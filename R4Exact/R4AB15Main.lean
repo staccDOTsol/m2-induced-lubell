@@ -92,6 +92,8 @@ private theorem b5_subcube_le (A : List Nat) (fbits : List Nat) (d ones C maxPc 
     (hstep : ∀ k, 0 ≤ k ∧ k ≤ maxPc ∧ k ≤ d →
       M2ExactRamsey.fact d * wk7 ((2 + ones) + k) ≤ C * (M2ExactRamsey.fact k * M2ExactRamsey.fact (d - k))) :
     (A.map (fun x => wk7 (2 + M2ExactRamsey.popCount 5 x))).sum ≤ C := by
+  have _ := hb_lt
+  have _ := hb_nd
   let Q := A.map (projBitsList fbits)
   have hQ_eq : ∀ u ∈ A, ∀ v ∈ A, projBitsList fbits u = projBitsList fbits v → u = v := by
     intro u hu v hv he
@@ -472,7 +474,7 @@ private theorem b5_avoid_triple_ple3_le_45 (A : List Nat) (b1 b2 b3 : Nat)
         rw [h1, h2])
       (fun u hu => by
         have h1 : u.testBit b1 = false := by simpa using (List.mem_filter.mp hu).2
-        simp [List.filter_cons, h1])
+        simp [h1])
       (fun u hu => by simpa using hle3 u (List.mem_filter.mp hu).1)
       (fun k hk => by
         simp only [List.length_cons, List.length_nil] at hk ⊢
@@ -1146,7 +1148,7 @@ private theorem b4_singletons_incomp_g23 (G : List Nat) (hnd : G.Nodup)
       (∀ x ∈ L, x ∉ ban) → ∀ (pool : List Nat), (∀ x ∈ L, x ∈ pool) →
       L.length ≤ (pool.filter (fun p => !ban.contains p)).length := fun hndL ban hnb pool hp =>
     list_len_le_of_nodup_subset _ _ hndL (fun x hx =>
-      List.mem_filter.mpr ⟨hp x hx, by simp [List.contains_iff_mem, hnb x hx]⟩)
+      List.mem_filter.mpr ⟨hp x hx, by simp [hnb x hx]⟩)
   -- Check |G2| + |G3| <= 7 when |G1| <= 1; <= 5 when |G1| = 2; <= 3 when |G1| = 3; <= 2 when |G1| = 4
   have hG23_le_7 : G2.length + G3.length ≤ 7 := by
     by_cases h3_0 : G3.length = 0; · omega
@@ -1555,7 +1557,7 @@ private theorem b4_singletons_incomp_g23 (G : List Nat) (hnd : G.Nodup)
         have he := Nat.le_antisymm h1 h2
         rw [he]; simp only [List.filter_cons, List.filter_nil]
         by_cases c1 : 1 ∈ S <;> by_cases c2 : 2 ∈ S <;> by_cases c4 : 4 ∈ S <;> by_cases c8 : 8 ∈ S <;>
-          simp only [c1, c2, c4, c8, decide_true, decide_false, Bool.true_eq_false, Bool.false_eq_true, ↓reduceIte, List.length_cons, List.length_nil] <;> omega
+          simp only [c1, c2, c4, c8, decide_true, decide_false, Bool.false_eq_true, ↓reduceIte, List.length_cons, List.length_nil] <;> omega
       -- In each of the 4 choices of m, prove the exact cap using R subset P(S,m)
       -- Helper: if for two distinct u, v in P, (a, u, b, v) is a 2C2 for some a, b in S, then u not in R or v not in R
       have hpair_SS : ∀ u v, (∃ a ∈ S, ∃ b ∈ S, isLt a u = true ∧ isLt b v = true ∧ isSub a v = false ∧ isSub b u = false) →

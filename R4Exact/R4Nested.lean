@@ -300,6 +300,7 @@ private theorem mem_chainMasks_iff_card (t : Nat) (p : List Nat) (hnd : p.Nodup)
     (ht_sub : ∀ b, t.testBit b = true → b ∈ p) :
     ∀ (j : Nat), j ≤ p.length →
       (t = maskOf (p.take j) ↔ (t ∈ chainMasks p ∧ (p.filter (fun b => t.testBit b)).length = j)) := by
+  have _ := ht_sub
   have hlen_take : ∀ j, j ≤ p.length → (p.take j).length = j := fun j hj => by simp [List.length_take]; omega
   intro j hj
   constructor
@@ -345,6 +346,7 @@ private theorem insert_mem_chainMasks_absent (t x : Nat) (hx : t.testBit x = fal
     (ht_sub : ∀ b, t.testBit b = true → b ∈ p) :
     (t ∈ chainMasks (p.take k ++ [x] ++ p.drop k)) ↔
       (t ∈ chainMasks p ∧ (p.filter (fun b => t.testBit b)).length ≤ k) := by
+  have _ := hx_not
   let q := p.take k ++ [x] ++ p.drop k
   have hql : q.length = p.length + 1 := by dsimp only [q]; simp [List.length_append, List.length_take, List.length_drop]; omega
   constructor
@@ -458,6 +460,7 @@ private theorem insert_mem_chainMasks_present (t x : Nat) (hx : t.testBit x = tr
 -- Helper: count of k in [0..n] with c <= k is (n + 1 - c)
 private theorem count_ge_range (n c : Nat) (hc : c ≤ n) :
     ((List.range (n + 1)).map (fun k => if c ≤ k then 1 else 0)).sum = n + 1 - c := by
+  have _ := hc
   have hgen : ∀ (m : Nat), ((List.range m).map (fun k => if c ≤ k then 1 else 0)).sum = m - c := by
     intro m; induction m with
     | zero => simp

@@ -385,7 +385,7 @@ theorem lym_lt_105_of_no_complete_level (A : List Nat) (hnd : A.Nodup)
               | cons u ur ihu =>
                 have hmap : ur.map (fun w => (if isSub s w = true then s :: rs.filter (fun a => isSub a w) else rs.filter (fun a => isSub a w)).length) =
                     ur.map (fun w => ((s :: rs).filter (fun a => isSub a w)).length) :=
-                  List.map_congr_left (fun w _ => by cases hsw : isSub s w <;> simp [List.filter_cons, hsw])
+                  List.map_congr_left (fun w _ => by cases hsw : isSub s w <;> simp [hsw])
                 cases hs : isSub s u
                 · simp only [List.filter_cons, hs, Bool.false_eq_true, ite_false, List.map_cons, List.sum_cons]
                   rw [hmap]; omega
